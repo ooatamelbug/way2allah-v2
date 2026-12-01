@@ -5,6 +5,7 @@ namespace App\Domain\Admin\Actions\Khotab;
 use App\Domain\Admin\Models\AdminUser;
 use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\KhotabLockProtocol;
 use App\Domain\Content\Models\KhotabItem;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,11 @@ use Illuminate\Support\Facades\DB;
  * was inert), one locked transaction, audited with free text digested. OLD's
  * audio/video moderator split (`AvAdmin`) is not reproduced (owner decision,
  * 2026-10-12).
+ *
+ * Concurrency (Material Family design §8, D17 / D19, 2026-11-28): the material
+ * row, and on a location change its series, group and author rows, are locked
+ * in the canonical order ({@see KhotabLockProtocol}) before the location rows
+ * are recounted; retried on a deadlock. Statements and results are unchanged.
  */
 final class UpdateKhotabItemAction
 {
@@ -57,10 +63,18 @@ final class UpdateKhotabItemAction
 
         DB::connection('main')->transaction(function () use ($actor, $item, $data, $ip) {
             $main = DB::connection('main');
-            $row = $main->table('nuke_islamic_khotab')->where('id', $item->id)->lockForUpdate()->first();
+            $locks = KhotabLockProtocol::begin();
+            $row = $locks->items([(int) $item->id], ['*'])[(int) $item->id] ?? null;
             abort_if($row === null, 404);
 
             $location = (int) ($data['Location'] ?? 0);
+            if ((int) $row->location_id !== $location) {
+                // A location change recounts the author / series / group location rows: their owners are locked
+                // first, in the canonical order (Material Family design §8).
+                $locks->series([(int) $row->ser_id]);
+                $locks->groups([(int) $row->group_id]);
+                $locks->authors([(int) $row->author]);
+            }
             $after = [
                 'title' => (string) ($data['title'] ?? ''),
                 'description' => (string) ($data['description'] ?? ''),
@@ -105,6 +119,6 @@ final class UpdateKhotabItemAction
             $this->audit->record($actor, 'edit_item', 'khotab', 'item', (int) $row->id, [
                 'changes' => AuditText::changes($before, $after, self::TEXT),
             ], $ip);
-        });
+        }, KhotabLockProtocol::ATTEMPTS);
     }
 }

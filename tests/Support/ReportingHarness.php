@@ -25,6 +25,10 @@ final class ReportingHarness
             'nuke_authors' => MainSchema::nukeAuthors(),
             'nuke_islamic_khotab' => MainSchema::nukeIslamicKhotab(),
             'nuke_islamic_mirror' => MainSchema::nukeIslamicMirror(),
+            // Material Family (Phase 5): the Khotab mirror page reads a material's family panel; production always has
+            // these tables (the family migration runs before the code is deployed, §16.2).
+            'khotab_material_families' => MainSchema::khotabMaterialFamilies(),
+            'khotab_material_family_members' => MainSchema::khotabMaterialFamilyMembers(),
             'nuke_anasheed_anasheed' => MainSchema::nukeAnasheedAnasheed(),
             'nuke_anasheed_mirror' => MainSchema::nukeAnasheedMirror(),
             'nuke_islamic_authors' => MainSchema::nukeIslamicAuthors(),

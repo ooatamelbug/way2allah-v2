@@ -5,6 +5,7 @@ namespace App\Domain\Admin\Actions\Khotab;
 use App\Domain\Admin\Models\AdminUser;
 use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\KhotabLockProtocol;
 use App\Domain\Content\Models\KhotabItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,14 @@ use Illuminate\Validation\ValidationException;
  *
  * Corrections: authorized (`khotab.moveitem`; OLD's `GreenZone('movekhotab')`
  * was inert), one locked transaction, audited.
+ *
+ * Concurrency (Material Family design §8, D17 / D19, 2026-11-28): the material,
+ * then the old and new series, groups and authors are locked in the canonical
+ * order ({@see KhotabLockProtocol}) before any write. Before, the counter
+ * updates took those locks in data order (groups before series, the new author
+ * before the old), so two opposite moves could deadlock. OLD's checks now read
+ * the locked rows; the conditions, messages, statements and results are
+ * unchanged, and the transaction is retried on a deadlock.
  */
 final class MoveKhotabItemAction
 {
@@ -48,19 +57,25 @@ final class MoveKhotabItemAction
 
         DB::connection('main')->transaction(function () use ($actor, $item, $authorId, $groupId, $serId, $ip) {
             $main = DB::connection('main');
-            $row = $main->table('nuke_islamic_khotab')->where('id', $item->id)->lockForUpdate()
-                ->first(['id', 'author', 'group_id', 'ser_id', 'vedio', 'location_id']);
+            $locks = KhotabLockProtocol::begin();
+            $row = $locks->items([(int) $item->id], ['id', 'author', 'group_id', 'ser_id', 'vedio', 'location_id'])[(int) $item->id] ?? null;
             abort_if($row === null, 404);
+
+            // Every row the move writes — old and new series, groups and authors — locked in the canonical order
+            // before any write; the locked rows also answer OLD's existence checks (same conditions, same messages).
+            $series = $locks->series([(int) $row->ser_id, $serId], ['id', 'group_id', 'vedio']);
+            $groups = $locks->groups([(int) $row->group_id, $groupId], ['id', 'vedio']);
+            $authors = $locks->authors([(int) $row->author, $authorId]);
 
             $vedio = (int) $row->vedio;
             $errors = [];
-            if (! $main->table('nuke_islamic_authors')->where('id', $authorId)->exists()) {
+            if (! isset($authors[$authorId])) {
                 $errors[] = 'خطأ في الداعية المختار';
             }
-            if ($groupId > 0 && ! $main->table('nuke_islamic_groups')->where('id', $groupId)->where('vedio', $vedio)->exists()) {
+            if ($groupId > 0 && (int) ($groups[$groupId]->vedio ?? -1) !== $vedio) {
                 $errors[] = 'خطأ في المجموعة المختارة';
             }
-            if ($serId > 0 && ! $main->table('nuke_islamic_series')->where('id', $serId)->where('group_id', $groupId)->where('vedio', $vedio)->exists()) {
+            if ($serId > 0 && (! isset($series[$serId]) || (int) $series[$serId]->group_id !== $groupId || (int) $series[$serId]->vedio !== $vedio)) {
                 $errors[] = 'خطأ في السلسلة المختارة';
             }
             if ($errors !== []) {
@@ -105,6 +120,6 @@ final class MoveKhotabItemAction
                 'ser_id' => ['from' => $oldSeries, 'to' => $serId],
                 'location_id' => $location,
             ], $ip);
-        });
+        }, KhotabLockProtocol::ATTEMPTS);
     }
 }

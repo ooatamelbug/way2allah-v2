@@ -1,0 +1,144 @@
+{
+  "passed": 21,
+  "total": 21,
+  "checks": [
+    {
+      "check": "logged in (conc-both)",
+      "ok": true
+    },
+    {
+      "check": "the single delete is unchanged and the bulk deletion is a separate, titled section",
+      "ok": true
+    },
+    {
+      "check": "nothing is selected by default; members in family order",
+      "ok": true,
+      "detail": [
+        {
+          "id": 501,
+          "checked": false,
+          "disabled": false,
+          "text": "#501 خطبة الجمعة: فضل العلم المادة الحالية الشيخ محمد حسان مرئية 1"
+        },
+        {
+          "id": 502,
+          "checked": false,
+          "disabled": true,
+          "text": "لا تملك صلاحية #502 خطبة الجمعة: فضل العلم (صوت) الشيخ أحمد شاكر صوتية 0"
+        },
+        {
+          "id": 503,
+          "checked": false,
+          "disabled": false,
+          "text": "#503 خطبة الجمعة: فضل العلم — نسخة الشيخ إبراهيم مخفية الشيخ إبراهيم الدويش مرئية 0"
+        }
+      ]
+    },
+    {
+      "check": "a visible member that cannot be deleted (audio, demo restriction) is disabled with «لا تملك صلاحية»",
+      "ok": true
+    },
+    {
+      "check": "«تحديد كل المواد المتاحة» selects the deletable members only",
+      "ok": true,
+      "detail": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "check": "an empty selection is not submitted",
+      "ok": true
+    },
+    {
+      "check": "whole-family deletion with a non-deletable member is refused with the generic message",
+      "ok": true
+    },
+    {
+      "check": "… and nothing was deleted",
+      "ok": true
+    },
+    {
+      "check": "review page: exact target, hidden marker, current sheikh, count, mirrors; remaining members listed",
+      "ok": true,
+      "detail": {
+        "t": [
+          {
+            "id": 503,
+            "text": "#503 خطبة الجمعة: فضل العلم — نسخة الشيخ إبراهيم مخفية الشيخ إبراهيم الدويش مرئية — / — 0"
+          }
+        ],
+        "rem": [
+          501,
+          502
+        ]
+      }
+    },
+    {
+      "check": "review page: irreversible warning, what is deleted and what is NOT deleted",
+      "ok": true,
+      "detail": "احذف مادة واحدة نهائيًا"
+    },
+    {
+      "check": "without the acknowledgement: refused, still on the review page, nothing deleted",
+      "ok": true
+    },
+    {
+      "check": "a wrong typed count: refused with the message, nothing deleted",
+      "ok": true
+    },
+    {
+      "check": "«إلغاء والرجوع» returns to the delete page; nothing deleted",
+      "ok": true
+    },
+    {
+      "check": "a target edited after the review: nothing deleted, «تغيّرت المواد منذ المراجعة», back to the delete page",
+      "ok": true
+    },
+    {
+      "check": "the consumed confirmation cannot be shown again (fresh review required)",
+      "ok": true
+    },
+    {
+      "check": "submission protection: disabled, «جارٍ الحذف…» while in flight",
+      "ok": true,
+      "detail": {
+        "d": true,
+        "t": "جارٍ الحذف…"
+      }
+    },
+    {
+      "check": "success message lists exactly the deleted material",
+      "ok": true,
+      "detail": "تم حذف مادة واحدة: #503."
+    },
+    {
+      "check": "503 deleted once; 501 and 502 untouched; one bulk audit row",
+      "ok": true
+    },
+    {
+      "check": "narrow screen: the bulk section fits the viewport",
+      "ok": true,
+      "detail": {
+        "l": 26,
+        "r": 364,
+        "vw": 390
+      }
+    },
+    {
+      "check": "narrow screen: the review page fits the viewport",
+      "ok": true,
+      "detail": {
+        "l": 26,
+        "r": 364,
+        "vw": 390
+      }
+    },
+    {
+      "check": "video-only admin: no bulk section without another viewable member; the audio member appears nowhere",
+      "ok": true,
+      "detail": null
+    }
+  ]
+}

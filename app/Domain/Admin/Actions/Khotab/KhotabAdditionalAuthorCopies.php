@@ -5,7 +5,9 @@ namespace App\Domain\Admin\Actions\Khotab;
 use App\Domain\Admin\Models\AdminUser;
 use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\ArabicCount;
 use App\Domain\Admin\Support\Constraints\KhotabMediaTarget;
+use App\Domain\Admin\Support\KhotabLockProtocol;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -19,8 +21,13 @@ use LogicException;
  * Shared by the three creation actions, which keep their own primary-item behaviour. Each copy is an ordinary
  * `nuke_islamic_khotab` row: the primary's content columns (title, description, meta, link, size, notes, section,
  * channel, location, time), its own author, outside any group or series, not on the home «new» list and not pinned,
- * `down = 2` like every new item (the per-item backup lifecycle is unchanged), its own counters. Nothing links the
- * copies afterwards except the primary's id in each copy's audit row (`created_with`).
+ * `down = 2` like every new item (the per-item backup lifecycle is unchanged), its own counters. Each copy's audit row
+ * names the primary (`created_with`).
+ *
+ * Material Family (Phase 3, design §3.4, §10): a submission with copies also creates exactly one family in the same
+ * transaction ({@see KhotabMaterialFamilies}) — the family row before the primary's audit row ({@see openFamily()}),
+ * the member rows and the `add_family` audit row after the last copy. Each `add_item` row then carries `family_id`.
+ * A single-author submission creates no family and its rows are exactly as before.
  *
  * Concurrency protocol (all three flows, single- and multi-author): inside one transaction on `main`, lock the
  * group / series row (as before), then every author row the submission writes — ascending id, one locking read —
@@ -42,6 +49,7 @@ final class KhotabAdditionalAuthorCopies
         private readonly AdminAuditRecorder $audit,
         private readonly KhotabLocationCounts $locations,
         private readonly KhotabArchiveImages $images,
+        private readonly KhotabMaterialFamilies $families,
     ) {}
 
     public static function max(): int
@@ -98,20 +106,15 @@ final class KhotabAdditionalAuthorCopies
 
     /**
      * Locks the primary and additional author rows (one locking read, ascending id). Must be the first read of the
-     * transaction after the group / series lock.
+     * transaction after the group / series lock — taken through the same {@see KhotabLockProtocol} sequence when the
+     * flow locked a series or group first (canonical order series → group → authors, design §8).
      *
      * @param  list<int>  $additional
      * @return array<int, object{id: int|string, hidden: int|string|null, prename: ?string, name: ?string}> by id
      */
-    public function lockAuthors(int $primaryId, array $additional): array
+    public function lockAuthors(int $primaryId, array $additional, ?KhotabLockProtocol $locks = null): array
     {
-        $ids = array_values(array_unique([$primaryId, ...$additional]));
-        sort($ids);
-
-        return DB::connection('main')->table('nuke_islamic_authors')
-            ->whereIn('id', $ids)->orderBy('id')->lockForUpdate()
-            ->get(['id', 'hidden', 'prename', 'name'])
-            ->keyBy(fn ($row) => (int) $row->id)->all();
+        return ($locks ?? KhotabLockProtocol::begin())->authors([$primaryId, ...$additional], ['id', 'hidden', 'prename', 'name']);
     }
 
     /**
@@ -164,14 +167,29 @@ final class KhotabAdditionalAuthorCopies
     }
 
     /**
-     * Inserts the copies inside the caller's transaction, after the primary.
+     * The family row of a multi-author submission, inserted right after the primary (inside the creation
+     * transaction) so the primary's audit row can name it; null — and nothing written — without additional sheikhs.
+     *
+     * @param  list<int>  $additional
+     */
+    public function openFamily(AdminUser $actor, int $primaryId, array $additional): ?int
+    {
+        return $this->families->open($actor, $primaryId, $additional);
+    }
+
+    /**
+     * Inserts the copies inside the caller's transaction, after the primary, then completes the family.
      *
      * @param  array<string, mixed>  $columns  the primary's inserted columns
      * @param  list<int>  $additional
+     * @param  ?int  $familyId  {@see openFamily()}; required when there are additional sheikhs
      * @return array<int, int> author id => new item id
      */
-    public function insert(AdminUser $actor, array $columns, int $primaryId, array $additional, ?string $ip): array
+    public function insert(AdminUser $actor, array $columns, int $primaryId, array $additional, ?string $ip, ?int $familyId = null): array
     {
+        if ($additional !== [] && $familyId === null) {
+            throw new LogicException('Khotab multi-author creation: the family must be opened before the copies are inserted.');
+        }
         $main = DB::connection('main');
         $vedio = (int) $columns['vedio'];
         $type = $vedio === 1 ? 'vedio' : 'audio';
@@ -205,9 +223,13 @@ final class KhotabAdditionalAuthorCopies
                 'location_id' => $location,
                 'title' => AuditText::digest((string) $columns['title']),
                 'created_with' => $primaryId,
-            ], $ip);
+            ] + KhotabMaterialFamilies::auditField($familyId), $ip);
 
             $copies[$authorId] = $id;
+        }
+
+        if ($familyId !== null) {
+            $this->families->complete($actor, $familyId, $primaryId, $copies, $ip);
         }
 
         return $copies;
@@ -268,11 +290,21 @@ final class KhotabAdditionalAuthorCopies
     /** The flash after a successful submission; unchanged for a single-author creation. */
     public static function successMessage(KhotabItemCreation $result): string
     {
-        if (! $result->hasCopies()) {
-            return 'تمت إضافة المادة';
+        $ids = $result->ids();
+        if ($result->mirrorsPerMaterial < 1) {   // without mirrors: exactly the messages as before (D34)
+            return $result->hasCopies()
+                ? 'تمت إضافة المادة لـ '.count($ids).' دعاة (المواد: #'.implode('، #', $ids).')'
+                : 'تمت إضافة المادة';
         }
 
-        return 'تمت إضافة المادة لـ '.count($result->ids()).' دعاة (المواد: #'.implode('، #', $result->ids()).')';
+        // D34: materials, mirrors per material and the total — from the committed result, with Arabic number agreement.
+        $per = ArabicCount::nominative($result->mirrorsPerMaterial, ArabicCount::MIRROR);
+        if (! $result->hasCopies()) {
+            return 'تمت إضافة مادة واحدة (#'.$result->id.')، وأُضيفت إليها '.$per.'.';
+        }
+
+        return 'تمت إضافة '.ArabicCount::genitive(count($ids), ArabicCount::MATERIAL).' (المواد: #'.implode('، #', $ids).')'
+            .'، وأُضيفت إلى كل مادة '.$per.'، أي '.ArabicCount::nominative($result->totalMirrors(), ArabicCount::MIRROR).' في المجموع.';
     }
 
     /** The separate post-commit image warning (multi-author only), or null. */

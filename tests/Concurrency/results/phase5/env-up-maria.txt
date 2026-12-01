@@ -1,0 +1,3 @@
+{"migrations":{"2026_11_28_100000_create_khotab_material_family_tables.php":0,"2026_11_17_100000_create_admin_account_states_table.php":0}}
+[{"version":"10.11.19-MariaDB-ubu2204","isolation":"REPEATABLE-READ","tables":245}]
+ready: maria

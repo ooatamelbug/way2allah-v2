@@ -1,0 +1,807 @@
+{
+    "log": [
+        [
+            "--- delete 1",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_khotab\" where \"id\" = ? limit 1",
+            [
+                "1"
+            ]
+        ],
+        [
+            "select * from \"nuke_authors\" where \"nuke_authors\".\"id\" = ? limit 1",
+            [
+                1
+            ]
+        ],
+        [
+            "select \"roles\".*, \"model_has_roles\".\"model_id\" as \"pivot_model_id\", \"model_has_roles\".\"role_id\" as \"pivot_role_id\", \"model_has_roles\".\"model_type\" as \"pivot_model_type\" from \"roles\" inner join \"model_has_roles\" on \"roles\".\"id\" = \"model_has_roles\".\"role_id\" where \"model_has_roles\".\"model_id\" in (1) and \"model_has_roles\".\"model_type\" = ?",
+            [
+                "App\\Domain\\Admin\\Models\\AdminUser"
+            ]
+        ],
+        [
+            "select exists(select * from \"khotab_material_family_members\" where \"khotab_id\" = ?) as \"exists\"",
+            [
+                1
+            ]
+        ],
+        [
+            "select \"id\", \"title\", \"ser_id\", \"group_id\", \"author\", \"location_id\", \"vedio\", \"time\" from \"nuke_islamic_khotab\" where \"id\" in (?) order by \"id\" asc",
+            [
+                1
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_series\" where \"id\" in (?) order by \"id\" asc",
+            [
+                1
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_authors\" where \"id\" in (?) order by \"id\" asc",
+            [
+                7
+            ]
+        ],
+        [
+            "delete from \"nuke_islamic_khotab\" where \"id\" = ?",
+            [
+                1
+            ]
+        ],
+        [
+            "update \"nuke_islamic_series\" set \"count\" = count-1 where \"id\" = ?",
+            [
+                1
+            ]
+        ],
+        [
+            "update \"nuke_islamic_authors\" set \"vedio\" = vedio-1 where \"id\" = ?",
+            [
+                7
+            ]
+        ],
+        [
+            "select count(*) as \"aggregate\" from \"nuke_islamic_khotab\" where \"location_id\" = ? and \"ser_id\" = ?",
+            [
+                5,
+                1
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_series_location\" where \"series_id\" = ? and \"location_id\" = ? limit 1",
+            [
+                1,
+                5
+            ]
+        ],
+        [
+            "update \"nuke_islamic_series_location\" set \"count\" = ? where \"id\" = ?",
+            [
+                0,
+                1
+            ]
+        ],
+        [
+            "select count(*) as \"aggregate\" from \"nuke_islamic_khotab\" where \"location_id\" = ? and \"author\" = ?",
+            [
+                5,
+                7
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_authors_location\" where \"author_id\" = ? and \"location_id\" = ? limit 1",
+            [
+                7,
+                5
+            ]
+        ],
+        [
+            "update \"nuke_islamic_authors_location\" set \"count\" = ? where \"id\" = ?",
+            [
+                1,
+                1
+            ]
+        ],
+        [
+            "insert into \"admin_audit_log\" (\"actor_admin_id\", \"actor_aid\", \"action\", \"module\", \"entity_type\", \"entity_id\", \"metadata\", \"ip\", \"created_at\") values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                1,
+                "kfl-boss",
+                "del_item",
+                "khotab",
+                "item",
+                1,
+                "{\"ser_id\":1,\"group_id\":0,\"author_id\":7,\"vedio\":1,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10}}",
+                "127.0.0.1",
+                "TIME"
+            ]
+        ],
+        [
+            "flash",
+            [
+                "تم حذف المادة #1 : لقاء مشترك"
+            ]
+        ],
+        [
+            "--- delete 2",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_khotab\" where \"id\" = ? limit 1",
+            [
+                "2"
+            ]
+        ],
+        [
+            "select * from \"nuke_authors\" where \"nuke_authors\".\"id\" = ? limit 1",
+            [
+                1
+            ]
+        ],
+        [
+            "select \"roles\".*, \"model_has_roles\".\"model_id\" as \"pivot_model_id\", \"model_has_roles\".\"role_id\" as \"pivot_role_id\", \"model_has_roles\".\"model_type\" as \"pivot_model_type\" from \"roles\" inner join \"model_has_roles\" on \"roles\".\"id\" = \"model_has_roles\".\"role_id\" where \"model_has_roles\".\"model_id\" in (1) and \"model_has_roles\".\"model_type\" = ?",
+            [
+                "App\\Domain\\Admin\\Models\\AdminUser"
+            ]
+        ],
+        [
+            "select exists(select * from \"khotab_material_family_members\" where \"khotab_id\" = ?) as \"exists\"",
+            [
+                2
+            ]
+        ],
+        [
+            "select \"id\", \"title\", \"ser_id\", \"group_id\", \"author\", \"location_id\", \"vedio\", \"time\" from \"nuke_islamic_khotab\" where \"id\" in (?) order by \"id\" asc",
+            [
+                2
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_groups\" where \"id\" in (?) order by \"id\" asc",
+            [
+                1
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_authors\" where \"id\" in (?) order by \"id\" asc",
+            [
+                7
+            ]
+        ],
+        [
+            "select \"id\", \"family_id\", \"khotab_id\", \"position\", \"material_time\", \"author_id_at_creation\" from \"khotab_material_family_members\" where \"khotab_id\" = ? limit 1",
+            [
+                2
+            ]
+        ],
+        [
+            "select \"id\", \"primary_khotab_id\", \"created_by_admin_id\", \"created_at\" from \"khotab_material_families\" where \"id\" = ? limit 1",
+            [
+                1
+            ]
+        ],
+        [
+            "delete from \"nuke_islamic_khotab\" where \"id\" = ?",
+            [
+                2
+            ]
+        ],
+        [
+            "update \"nuke_islamic_groups\" set \"count\" = count-1 where \"id\" = ?",
+            [
+                1
+            ]
+        ],
+        [
+            "update \"nuke_islamic_authors\" set \"vedio\" = vedio-1 where \"id\" = ?",
+            [
+                7
+            ]
+        ],
+        [
+            "select count(*) as \"aggregate\" from \"nuke_islamic_khotab\" where \"location_id\" = ? and \"group_id\" = ?",
+            [
+                5,
+                1
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_groups_location\" where \"group_id\" = ? and \"location_id\" = ? limit 1",
+            [
+                1,
+                5
+            ]
+        ],
+        [
+            "update \"nuke_islamic_groups_location\" set \"count\" = ? where \"id\" = ?",
+            [
+                0,
+                1
+            ]
+        ],
+        [
+            "select count(*) as \"aggregate\" from \"nuke_islamic_khotab\" where \"location_id\" = ? and \"author\" = ?",
+            [
+                5,
+                7
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_authors_location\" where \"author_id\" = ? and \"location_id\" = ? limit 1",
+            [
+                7,
+                5
+            ]
+        ],
+        [
+            "update \"nuke_islamic_authors_location\" set \"count\" = ? where \"id\" = ?",
+            [
+                0,
+                1
+            ]
+        ],
+        [
+            "delete from \"khotab_material_family_members\" where \"id\" = ?",
+            [
+                1
+            ]
+        ],
+        [
+            "select exists(select * from \"khotab_material_family_members\" where \"family_id\" = ?) as \"exists\"",
+            [
+                1
+            ]
+        ],
+        [
+            "insert into \"admin_audit_log\" (\"actor_admin_id\", \"actor_aid\", \"action\", \"module\", \"entity_type\", \"entity_id\", \"metadata\", \"ip\", \"created_at\") values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                1,
+                "kfl-boss",
+                "del_item",
+                "khotab",
+                "item",
+                2,
+                "{\"ser_id\":0,\"group_id\":1,\"author_id\":7,\"vedio\":1,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"family_id\":1}",
+                "127.0.0.1",
+                "TIME"
+            ]
+        ],
+        [
+            "flash",
+            [
+                "تم حذف المادة #2 : لقاء مشترك"
+            ]
+        ],
+        [
+            "--- delete 3",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_khotab\" where \"id\" = ? limit 1",
+            [
+                "3"
+            ]
+        ],
+        [
+            "select * from \"nuke_authors\" where \"nuke_authors\".\"id\" = ? limit 1",
+            [
+                1
+            ]
+        ],
+        [
+            "select \"roles\".*, \"model_has_roles\".\"model_id\" as \"pivot_model_id\", \"model_has_roles\".\"role_id\" as \"pivot_role_id\", \"model_has_roles\".\"model_type\" as \"pivot_model_type\" from \"roles\" inner join \"model_has_roles\" on \"roles\".\"id\" = \"model_has_roles\".\"role_id\" where \"model_has_roles\".\"model_id\" in (1) and \"model_has_roles\".\"model_type\" = ?",
+            [
+                "App\\Domain\\Admin\\Models\\AdminUser"
+            ]
+        ],
+        [
+            "select exists(select * from \"khotab_material_family_members\" where \"khotab_id\" = ?) as \"exists\"",
+            [
+                3
+            ]
+        ],
+        [
+            "select \"id\", \"title\", \"ser_id\", \"group_id\", \"author\", \"location_id\", \"vedio\", \"time\" from \"nuke_islamic_khotab\" where \"id\" in (?) order by \"id\" asc",
+            [
+                3
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_authors\" where \"id\" in (?) order by \"id\" asc",
+            [
+                8
+            ]
+        ],
+        [
+            "select \"id\", \"family_id\", \"khotab_id\", \"position\", \"material_time\", \"author_id_at_creation\" from \"khotab_material_family_members\" where \"khotab_id\" = ? limit 1",
+            [
+                3
+            ]
+        ],
+        [
+            "select \"id\", \"primary_khotab_id\", \"created_by_admin_id\", \"created_at\" from \"khotab_material_families\" where \"id\" = ? limit 1",
+            [
+                1
+            ]
+        ],
+        [
+            "delete from \"nuke_islamic_khotab\" where \"id\" = ?",
+            [
+                3
+            ]
+        ],
+        [
+            "update \"nuke_islamic_authors\" set \"vedio\" = vedio-1 where \"id\" = ?",
+            [
+                8
+            ]
+        ],
+        [
+            "select count(*) as \"aggregate\" from \"nuke_islamic_khotab\" where \"location_id\" = ? and \"author\" = ?",
+            [
+                5,
+                8
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_authors_location\" where \"author_id\" = ? and \"location_id\" = ? limit 1",
+            [
+                8,
+                5
+            ]
+        ],
+        [
+            "update \"nuke_islamic_authors_location\" set \"count\" = ? where \"id\" = ?",
+            [
+                0,
+                2
+            ]
+        ],
+        [
+            "delete from \"khotab_material_family_members\" where \"id\" = ?",
+            [
+                2
+            ]
+        ],
+        [
+            "select exists(select * from \"khotab_material_family_members\" where \"family_id\" = ?) as \"exists\"",
+            [
+                1
+            ]
+        ],
+        [
+            "insert into \"admin_audit_log\" (\"actor_admin_id\", \"actor_aid\", \"action\", \"module\", \"entity_type\", \"entity_id\", \"metadata\", \"ip\", \"created_at\") values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                1,
+                "kfl-boss",
+                "del_item",
+                "khotab",
+                "item",
+                3,
+                "{\"ser_id\":0,\"group_id\":0,\"author_id\":8,\"vedio\":1,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"family_id\":1}",
+                "127.0.0.1",
+                "TIME"
+            ]
+        ],
+        [
+            "flash",
+            [
+                "تم حذف المادة #3 : لقاء مشترك"
+            ]
+        ],
+        [
+            "--- delete 4",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_khotab\" where \"id\" = ? limit 1",
+            [
+                "4"
+            ]
+        ],
+        [
+            "select * from \"nuke_authors\" where \"nuke_authors\".\"id\" = ? limit 1",
+            [
+                1
+            ]
+        ],
+        [
+            "select \"roles\".*, \"model_has_roles\".\"model_id\" as \"pivot_model_id\", \"model_has_roles\".\"role_id\" as \"pivot_role_id\", \"model_has_roles\".\"model_type\" as \"pivot_model_type\" from \"roles\" inner join \"model_has_roles\" on \"roles\".\"id\" = \"model_has_roles\".\"role_id\" where \"model_has_roles\".\"model_id\" in (1) and \"model_has_roles\".\"model_type\" = ?",
+            [
+                "App\\Domain\\Admin\\Models\\AdminUser"
+            ]
+        ],
+        [
+            "select exists(select * from \"khotab_material_family_members\" where \"khotab_id\" = ?) as \"exists\"",
+            [
+                4
+            ]
+        ],
+        [
+            "select \"id\", \"title\", \"ser_id\", \"group_id\", \"author\", \"location_id\", \"vedio\", \"time\" from \"nuke_islamic_khotab\" where \"id\" in (?) order by \"id\" asc",
+            [
+                4
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_authors\" where \"id\" in (?) order by \"id\" asc",
+            [
+                9
+            ]
+        ],
+        [
+            "select \"id\", \"family_id\", \"khotab_id\", \"position\", \"material_time\", \"author_id_at_creation\" from \"khotab_material_family_members\" where \"khotab_id\" = ? limit 1",
+            [
+                4
+            ]
+        ],
+        [
+            "select \"id\", \"primary_khotab_id\", \"created_by_admin_id\", \"created_at\" from \"khotab_material_families\" where \"id\" = ? limit 1",
+            [
+                1
+            ]
+        ],
+        [
+            "delete from \"nuke_islamic_khotab\" where \"id\" = ?",
+            [
+                4
+            ]
+        ],
+        [
+            "update \"nuke_islamic_authors\" set \"vedio\" = vedio-1 where \"id\" = ?",
+            [
+                9
+            ]
+        ],
+        [
+            "select count(*) as \"aggregate\" from \"nuke_islamic_khotab\" where \"location_id\" = ? and \"author\" = ?",
+            [
+                5,
+                9
+            ]
+        ],
+        [
+            "select \"id\" from \"nuke_islamic_authors_location\" where \"author_id\" = ? and \"location_id\" = ? limit 1",
+            [
+                9,
+                5
+            ]
+        ],
+        [
+            "update \"nuke_islamic_authors_location\" set \"count\" = ? where \"id\" = ?",
+            [
+                0,
+                3
+            ]
+        ],
+        [
+            "delete from \"khotab_material_family_members\" where \"id\" = ?",
+            [
+                3
+            ]
+        ],
+        [
+            "select exists(select * from \"khotab_material_family_members\" where \"family_id\" = ?) as \"exists\"",
+            [
+                1
+            ]
+        ],
+        [
+            "delete from \"khotab_material_families\" where \"id\" = ?",
+            [
+                1
+            ]
+        ],
+        [
+            "insert into \"admin_audit_log\" (\"actor_admin_id\", \"actor_aid\", \"action\", \"module\", \"entity_type\", \"entity_id\", \"metadata\", \"ip\", \"created_at\") values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                1,
+                "kfl-boss",
+                "del_item",
+                "khotab",
+                "item",
+                4,
+                "{\"ser_id\":0,\"group_id\":0,\"author_id\":9,\"vedio\":1,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"family_id\":1}",
+                "127.0.0.1",
+                "TIME"
+            ]
+        ],
+        [
+            "insert into \"admin_audit_log\" (\"actor_admin_id\", \"actor_aid\", \"action\", \"module\", \"entity_type\", \"entity_id\", \"metadata\", \"ip\", \"created_at\") values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                1,
+                "kfl-boss",
+                "del_family",
+                "khotab",
+                "family",
+                1,
+                "{\"item_id\":4}",
+                "127.0.0.1",
+                "TIME"
+            ]
+        ],
+        [
+            "flash",
+            [
+                "تم حذف المادة #4 : لقاء مشترك"
+            ]
+        ],
+        [
+            "select * from \"nuke_islamic_khotab\"",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_authors\"",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_groups\"",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_series\"",
+            []
+        ],
+        [
+            "select * from \"khotab_material_families\"",
+            []
+        ],
+        [
+            "select * from \"khotab_material_family_members\"",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_authors_location\"",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_groups_location\"",
+            []
+        ],
+        [
+            "select * from \"nuke_islamic_series_location\"",
+            []
+        ],
+        [
+            "select \"action\", \"entity_type\", \"entity_id\", \"metadata\" from \"admin_audit_log\" order by \"id\" asc",
+            []
+        ]
+    ],
+    "state": {
+        "nuke_islamic_khotab": [],
+        "nuke_islamic_authors": [
+            {
+                "id": 7,
+                "name": "محمد حسان",
+                "prename": "",
+                "author_image": null,
+                "description": null,
+                "des": null,
+                "audio": 5,
+                "vedio": 10,
+                "fatwa": 0,
+                "pdf": 0,
+                "hidden": 0,
+                "advfile": 0,
+                "docx": 0,
+                "block": null,
+                "meta_keywords": null,
+                "meta_description": null,
+                "meta_index": 1,
+                "meta_follow": 1,
+                "time": 0
+            },
+            {
+                "id": 8,
+                "name": "أحمد شاكر",
+                "prename": "",
+                "author_image": null,
+                "description": null,
+                "des": null,
+                "audio": 5,
+                "vedio": 10,
+                "fatwa": 0,
+                "pdf": 0,
+                "hidden": 0,
+                "advfile": 0,
+                "docx": 0,
+                "block": null,
+                "meta_keywords": null,
+                "meta_description": null,
+                "meta_index": 1,
+                "meta_follow": 1,
+                "time": 0
+            },
+            {
+                "id": 9,
+                "name": "إبراهيم الدويش",
+                "prename": "",
+                "author_image": null,
+                "description": null,
+                "des": null,
+                "audio": 5,
+                "vedio": 10,
+                "fatwa": 0,
+                "pdf": 0,
+                "hidden": 0,
+                "advfile": 0,
+                "docx": 0,
+                "block": null,
+                "meta_keywords": null,
+                "meta_description": null,
+                "meta_index": 1,
+                "meta_follow": 1,
+                "time": 0
+            },
+            {
+                "id": 10,
+                "name": "مصطفى العدوي",
+                "prename": "",
+                "author_image": null,
+                "description": null,
+                "des": null,
+                "audio": 5,
+                "vedio": 10,
+                "fatwa": 0,
+                "pdf": 0,
+                "hidden": 0,
+                "advfile": 0,
+                "docx": 0,
+                "block": null,
+                "meta_keywords": null,
+                "meta_description": null,
+                "meta_index": 1,
+                "meta_follow": 1,
+                "time": 0
+            }
+        ],
+        "nuke_islamic_groups": [
+            {
+                "id": 1,
+                "author_id": 7,
+                "cat": null,
+                "channel_id": 0,
+                "title": "مجموعة",
+                "description": null,
+                "time": null,
+                "count": 0,
+                "vedio": 1,
+                "hidden": 0,
+                "advfile": 0,
+                "meta_keywords": null,
+                "meta_description": null,
+                "meta_index": 1,
+                "meta_follow": 1,
+                "des": null,
+                "lastupdate": "TIME"
+            }
+        ],
+        "nuke_islamic_series": [
+            {
+                "id": 1,
+                "author_id": 7,
+                "group_id": 0,
+                "channel_id": 3,
+                "title": "سلسلة",
+                "time": null,
+                "lastupdate": "TIME",
+                "count": 0,
+                "vedio": 1,
+                "hidden": 0,
+                "ramadan": 0,
+                "cat": null,
+                "advfile": 0,
+                "description": null,
+                "meta_keywords": null,
+                "meta_description": null,
+                "meta_index": 1,
+                "meta_follow": 1,
+                "des": null
+            }
+        ],
+        "khotab_material_families": [],
+        "khotab_material_family_members": [],
+        "nuke_islamic_authors_location": [
+            {
+                "id": 1,
+                "author_id": 7,
+                "location_id": 5,
+                "count": 0
+            },
+            {
+                "id": 2,
+                "author_id": 8,
+                "location_id": 5,
+                "count": 0
+            },
+            {
+                "id": 3,
+                "author_id": 9,
+                "location_id": 5,
+                "count": 0
+            }
+        ],
+        "nuke_islamic_groups_location": [
+            {
+                "id": 1,
+                "group_id": 1,
+                "location_id": 5,
+                "count": 0
+            }
+        ],
+        "nuke_islamic_series_location": [
+            {
+                "id": 1,
+                "series_id": 1,
+                "location_id": 5,
+                "count": 0
+            }
+        ],
+        "audit": [
+            {
+                "action": "add_item",
+                "entity_type": "item",
+                "entity_id": 1,
+                "metadata": "{\"series_id\":1,\"group_id\":0,\"author_id\":7,\"vedio\":1,\"channel_id\":3,\"link\":\"https:\\\/\\\/archive.org\\\/download\\\/kfl\\\/single.mp4\",\"linksize\":2097152,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10}}"
+            },
+            {
+                "action": "add_item",
+                "entity_type": "item",
+                "entity_id": 2,
+                "metadata": "{\"group_id\":1,\"author_id\":7,\"vedio\":1,\"link\":\"https:\\\/\\\/archive.org\\\/download\\\/kfl\\\/lecture.mp4\",\"linksize\":2097152,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"family_id\":1}"
+            },
+            {
+                "action": "add_item",
+                "entity_type": "item",
+                "entity_id": 3,
+                "metadata": "{\"series_id\":0,\"group_id\":0,\"author_id\":8,\"vedio\":1,\"channel_id\":0,\"link\":\"https:\\\/\\\/archive.org\\\/download\\\/kfl\\\/lecture.mp4\",\"linksize\":2097152,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"created_with\":2,\"family_id\":1}"
+            },
+            {
+                "action": "add_item",
+                "entity_type": "item",
+                "entity_id": 4,
+                "metadata": "{\"series_id\":0,\"group_id\":0,\"author_id\":9,\"vedio\":1,\"channel_id\":0,\"link\":\"https:\\\/\\\/archive.org\\\/download\\\/kfl\\\/lecture.mp4\",\"linksize\":2097152,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"created_with\":2,\"family_id\":1}"
+            },
+            {
+                "action": "add_family",
+                "entity_type": "family",
+                "entity_id": 1,
+                "metadata": "{\"primary\":2,\"members\":[2,3,4],\"authors\":[7,8,9]}"
+            },
+            {
+                "action": "del_item",
+                "entity_type": "item",
+                "entity_id": 1,
+                "metadata": "{\"ser_id\":1,\"group_id\":0,\"author_id\":7,\"vedio\":1,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10}}"
+            },
+            {
+                "action": "del_item",
+                "entity_type": "item",
+                "entity_id": 2,
+                "metadata": "{\"ser_id\":0,\"group_id\":1,\"author_id\":7,\"vedio\":1,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"family_id\":1}"
+            },
+            {
+                "action": "del_item",
+                "entity_type": "item",
+                "entity_id": 3,
+                "metadata": "{\"ser_id\":0,\"group_id\":0,\"author_id\":8,\"vedio\":1,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"family_id\":1}"
+            },
+            {
+                "action": "del_item",
+                "entity_type": "item",
+                "entity_id": 4,
+                "metadata": "{\"ser_id\":0,\"group_id\":0,\"author_id\":9,\"vedio\":1,\"location_id\":5,\"title\":{\"sha1\":\"ce2e43ba78f7c75acf7791e361788a5a2be27cae\",\"length\":10},\"family_id\":1}"
+            },
+            {
+                "action": "del_family",
+                "entity_type": "family",
+                "entity_id": 1,
+                "metadata": "{\"item_id\":4}"
+            }
+        ]
+    }
+}

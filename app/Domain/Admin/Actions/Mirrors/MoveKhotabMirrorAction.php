@@ -5,6 +5,7 @@ namespace App\Domain\Admin\Actions\Mirrors;
 use App\Domain\Admin\Models\AdminUser;
 use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\KhotabLockProtocol;
 use App\Domain\Content\Models\KhotabItem;
 use App\Domain\Content\Models\Mirror;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,16 @@ use Illuminate\Validation\ValidationException;
  * Orphan-safe: a mirror whose current parent no longer exists can be moved
  * onto a real item, which is the only way OLD could ever rescue one. The
  * source decrement is simply skipped.
+ *
+ * Concurrency (Material Family design §8, D17 / D19, 2026-11-28): the mirror,
+ * then both parent materials in ascending id order, are locked before the
+ * counters change (before: target first, then the old parent, in data order);
+ * retried on a deadlock. Statements and results are unchanged.
+ *
+ * Missing destination (D25, Phase 1C): a target material that no longer exists
+ * is refused ({@see KhotabMirrorTargetMissing}) — before, the mirror was moved
+ * onto it as an orphan. Existing orphan mirrors can still be rescued onto a
+ * real material, as before.
  */
 final class MoveKhotabMirrorAction
 {
@@ -56,8 +67,9 @@ final class MoveKhotabMirrorAction
         $this->authorizer->authorize($actor, 'khotab.editmirror', $target);   // destination section
 
         return DB::connection('main')->transaction(function () use ($actor, $mirror, $target, $ip) {
+            $locks = KhotabLockProtocol::begin();
             /** @var Mirror $locked */
-            $locked = Mirror::query()->whereKey($mirror->getKey())->lockForUpdate()->firstOrFail();
+            $locked = $locks->acquire(KhotabLockProtocol::MIRRORS, fn () => Mirror::query()->whereKey($mirror->getKey())->lockForUpdate()->firstOrFail());
 
             $fromItemId = (int) $locked->khid;
             $toItemId = (int) $target->id;
@@ -68,7 +80,15 @@ final class MoveKhotabMirrorAction
                 ]);
             }
 
-            $fromParentExists = $fromItemId > 0 && KhotabItem::query()->whereKey($fromItemId)->exists();
+            // Both parents locked in ascending id order before their counters change (Material Family design §8);
+            // the locked rows answer whether the old parent still exists.
+            $parents = $locks->items([$fromItemId, $toItemId]);
+            // D25: the destination is revalidated under its lock — a material deleted since the page loaded gets no
+            // mirror; nothing is written (the mirror keeps its material, no counter, no audit row).
+            if (! isset($parents[$toItemId])) {
+                throw new KhotabMirrorTargetMissing($toItemId, move: true);
+            }
+            $fromParentExists = $fromItemId > 0 && isset($parents[$fromItemId]);
 
             $locked->forceFill(['khid' => $toItemId])->save();
 
@@ -85,6 +105,6 @@ final class MoveKhotabMirrorAction
             ], $ip);
 
             return $locked;
-        });
+        }, KhotabLockProtocol::ATTEMPTS);
     }
 }

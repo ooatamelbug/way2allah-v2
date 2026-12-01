@@ -1391,6 +1391,37 @@ class MainSchema
     }
 
     /**
+     * Khotab Material Family (Phase 2) — the test stand-ins for `create_khotab_material_family_tables` (skipped
+     * under tests); `KhotabMaterialFamilySchemaTest` keeps both in exact column and index agreement with the
+     * migration, including the two unique keys.
+     */
+    public static function khotabMaterialFamilies(): \Closure
+    {
+        return function (Blueprint $table) {
+            $table->bigIncrements('id');
+            $table->unsignedBigInteger('primary_khotab_id');
+            $table->unsignedInteger('created_by_admin_id');
+            $table->unsignedInteger('created_at');
+            $table->index('primary_khotab_id', 'idx_kmf_primary');
+        };
+    }
+
+    public static function khotabMaterialFamilyMembers(): \Closure
+    {
+        return function (Blueprint $table) {
+            $table->bigIncrements('id');
+            $table->unsignedBigInteger('family_id');
+            $table->unsignedBigInteger('khotab_id');
+            $table->unsignedTinyInteger('position');
+            $table->unsignedInteger('material_time');
+            $table->unsignedInteger('author_id_at_creation');
+            $table->unsignedInteger('created_at');
+            $table->unique('khotab_id', 'uq_kmfm_khotab');
+            $table->unique(['family_id', 'position'], 'uq_kmfm_family_position');
+        };
+    }
+
+    /**
      * Global download capacity telemetry (2026-10-22) — the test stand-in for
      * `create_download_rejections_table` (skipped under tests, like the audit
      * log); `DownloadRejectionSchemaDriftTest` keeps the two in column

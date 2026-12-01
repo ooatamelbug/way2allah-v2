@@ -1,0 +1,44 @@
+{
+ "exports": {
+  "whole": 707,
+  "category": 727,
+  "total": 1434
+ },
+ "only_in_baseline": [],
+ "only_in_candidate": [],
+ "body_differences": 0,
+ "first_body_differences": [],
+ "header_differences": 0,
+ "status_differences": 0,
+ "non_200": {
+  "baseline": 0,
+  "candidate": 0
+ },
+ "structural_failures": {
+  "baseline": {
+   "windows1256": 0,
+   "no_control_bytes": 0,
+   "records_equal_rows": 0,
+   "names_present": 0,
+   "names_windows_unique": 0,
+   "longest_path_le_259": 0
+  },
+  "candidate": {
+   "windows1256": 0,
+   "no_control_bytes": 0,
+   "records_equal_rows": 0,
+   "names_present": 0,
+   "names_windows_unique": 0,
+   "longest_path_le_259": 0
+  }
+ },
+ "not_deterministic": {
+  "baseline": 0,
+  "candidate": 0
+ },
+ "records": 19270,
+ "manifest_sha256": {
+  "baseline": "6f66aa4b1c940c61f8b6828767f7bbb45a55f516d1f635ac464d4a27aeac2e3d",
+  "candidate": "6f66aa4b1c940c61f8b6828767f7bbb45a55f516d1f635ac464d4a27aeac2e3d"
+ }
+}

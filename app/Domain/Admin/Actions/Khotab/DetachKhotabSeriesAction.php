@@ -5,6 +5,7 @@ namespace App\Domain\Admin\Actions\Khotab;
 use App\Domain\Admin\Models\AdminUser;
 use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\KhotabLockProtocol;
 use App\Domain\Content\Models\Series;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +22,13 @@ use Illuminate\Support\Facades\DB;
  * The names are not reproduced (owner instruction); the operation is gated
  * by `khotab.moveitem` («نقل مادة»), and super-admin passes as everywhere.
  * OLD ran it from a GET link; here it is a CSRF-protected POST, audited.
+ *
+ * Concurrency (Material Family design §19, D20, 2026-11-28): the series' materials are discovered outside the
+ * transaction, then locked by primary key in the canonical order (materials → the series → its group,
+ * {@see KhotabLockProtocol}) and re-read after the locks; a material that joined the series meanwhile restarts the
+ * round. Before, the series was locked first and `UPDATE … WHERE ser_id = X` (no index on `ser_id` locally) locked
+ * every material row. The group the materials leave is now locked too, like every other change of a group's
+ * membership. Same writes, return value and audit row.
  */
 final class DetachKhotabSeriesAction
 {
@@ -33,24 +41,42 @@ final class DetachKhotabSeriesAction
     public function execute(AdminUser $actor, Series $series, ?string $ip = null): int
     {
         $this->authorizer->authorize($actor, 'khotab.moveitem', $series);
+        $seriesId = (int) $series->id;
 
-        return DB::connection('main')->transaction(function () use ($actor, $series, $ip) {
-            $main = DB::connection('main');
-            $row = $main->table('nuke_islamic_series')->where('id', $series->id)->lockForUpdate()->first(['id', 'group_id']);
-            abort_if($row === null, 404);
+        return KhotabLockProtocol::withStableTargets(
+            fn () => ['items' => self::itemIds($seriesId)],
+            function (array $targets) use ($actor, $seriesId, $ip) {
+                $main = DB::connection('main');
+                $locks = KhotabLockProtocol::begin();
+                $locks->items($targets['items']);
+                $row = $locks->series([$seriesId], ['id', 'group_id'])[$seriesId] ?? null;
+                abort_if($row === null, 404);
+                $locks->groups([(int) $row->group_id]);
 
-            $itemIds = $main->table('nuke_islamic_khotab')->where('ser_id', $series->id)->where('group_id', '<>', 0)
-                ->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+                // First plain reads, after every lock: membership of this series only changes under its lock.
+                $all = self::itemIds($seriesId);
+                KhotabLockProtocol::assertCovered($all, $targets['items']);
+                $itemIds = $main->table('nuke_islamic_khotab')->where('ser_id', $seriesId)->where('group_id', '<>', 0)
+                    ->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-            $main->table('nuke_islamic_series')->where('id', $series->id)->update(['group_id' => 0]);
-            $main->table('nuke_islamic_khotab')->where('ser_id', $series->id)->update(['group_id' => 0]);
+                $main->table('nuke_islamic_series')->where('id', $seriesId)->update(['group_id' => 0]);
+                foreach (KhotabLockProtocol::batches($all) as $chunk) {
+                    $main->table('nuke_islamic_khotab')->whereIn('id', $chunk)->where('ser_id', $seriesId)->update(['group_id' => 0]);
+                }
 
-            $this->audit->record($actor, 'detach_series', 'khotab', 'series', (int) $series->id, [
-                'group_id_before' => (int) $row->group_id,
-                'items_detached' => $itemIds,
-            ], $ip);
+                $this->audit->record($actor, 'detach_series', 'khotab', 'series', $seriesId, [
+                    'group_id_before' => (int) $row->group_id,
+                    'items_detached' => $itemIds,
+                ], $ip);
 
-            return (int) $row->group_id;
-        });
+                return (int) $row->group_id;
+            },
+        );
+    }
+
+    /** @return list<int> */
+    private static function itemIds(int $seriesId): array
+    {
+        return DB::connection('main')->table('nuke_islamic_khotab')->where('ser_id', $seriesId)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 }

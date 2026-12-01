@@ -3,8 +3,8 @@
 namespace App\Domain\Admin\Actions\Khotab;
 
 use App\Domain\Admin\Models\AdminUser;
-use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\KhotabLockProtocol;
 use App\Domain\Content\Models\KhotabItem;
 use Illuminate\Support\Facades\DB;
 
@@ -22,13 +22,30 @@ use Illuminate\Support\Facades\DB;
  *
  * Corrections: authorized (`khotab.delitem`; OLD's `GreenZone('delkhotab')`
  * was inert), one locked transaction, audited.
+ *
+ * Concurrency (Material Family design §8, D17 / D19, 2026-11-28): the material,
+ * then its series, group and author rows are locked in the canonical order
+ * ({@see KhotabLockProtocol}) before any write — the counter updates no longer
+ * take those locks one by one in their own order — and the transaction is
+ * retried on a deadlock. The statements and results are unchanged.
+ *
+ * Material Family (Phase 3, design §3.4, §8.2; D1, D2, D13, D29): only the requested material is deleted. Its
+ * membership — discovered before the transaction, then locked at L5 (member row, then family row) after the author
+ * and before any plain read — is removed only when it is that material's verified membership, and the family row
+ * only when no member row is left; every other member and everything belonging to it stays as it is. `del_item`
+ * then carries `family_id`, and a removed family gets its `del_family` row. Without a family the statements,
+ * results and audit row are exactly as before (plus the material's `time`, read with its lock).
+ *
+ * **Shared writes (Phase 6B, 2026-11-29).** The writes after the locks live in {@see KhotabItemDeletion}, shared with
+ * the family bulk deletion; this action keeps authorization, discovery, the transaction and the locks. Statements,
+ * results, messages and audit rows are unchanged (statement-log parity capture).
  */
 final class DeleteKhotabItemAction
 {
     public function __construct(
         private readonly AdminRecordAuthorizer $authorizer,
-        private readonly AdminAuditRecorder $audit,
-        private readonly KhotabLocationCounts $locations,
+        private readonly KhotabMaterialFamilies $families,
+        private readonly KhotabItemDeletion $deletion,
     ) {}
 
     /** @return array{title: string, ser_id: int, group_id: int, author_id: int, vedio: int} */
@@ -36,46 +53,23 @@ final class DeleteKhotabItemAction
     {
         $this->authorizer->authorize($actor, 'khotab.delitem', $item);
 
-        return DB::connection('main')->transaction(function () use ($actor, $item, $ip) {
-            $main = DB::connection('main');
-            $row = $main->table('nuke_islamic_khotab')->where('id', $item->id)->lockForUpdate()
-                ->first(['id', 'title', 'ser_id', 'group_id', 'author', 'location_id', 'vedio']);
+        // Outside the transaction: a plain read, so no snapshot exists before the locks (see KhotabMaterialFamilies::discover()).
+        $inFamily = $this->families->discover((int) $item->id);
+
+        return DB::connection('main')->transaction(function () use ($actor, $item, $ip, $inFamily) {
+            $locks = KhotabLockProtocol::begin();
+            $row = $locks->items([(int) $item->id], ['id', 'title', 'ser_id', 'group_id', 'author', 'location_id', 'vedio', 'time'])[(int) $item->id] ?? null;
             abort_if($row === null, 404);
+            $locks->series([(int) $row->ser_id]);
+            $locks->groups([(int) $row->group_id]);
+            $locks->authors([(int) $row->author]);
+            $family = $inFamily ? $this->families->lock($locks, (int) $row->id) : ['member' => null, 'family' => null];
 
-            $result = [
-                'title' => (string) $row->title,
-                'ser_id' => (int) $row->ser_id,
-                'group_id' => (int) $row->group_id,
-                'author_id' => (int) $row->author,
-                'vedio' => (int) $row->vedio,
-            ];
-            $location = (int) $row->location_id;
-
-            $main->table('nuke_islamic_khotab')->where('id', $row->id)->delete();
-            if ($result['group_id'] > 0) {
-                $main->table('nuke_islamic_groups')->where('id', $result['group_id'])->update(['count' => DB::raw('count-1')]);
-            }
-            if ($result['ser_id'] > 0) {
-                $main->table('nuke_islamic_series')->where('id', $result['ser_id'])->update(['count' => DB::raw('count-1')]);
-            }
-
-            $type = $result['vedio'] === 1 ? 'vedio' : 'audio';
-            $main->table('nuke_islamic_authors')->where('id', $result['author_id'])->update([$type => DB::raw("{$type}-1")]);
-
-            $this->locations->update('series', $result['ser_id'], $location);
-            $this->locations->update('group', $result['group_id'], $location);
-            $this->locations->update('author', $result['author_id'], $location);
-
-            $this->audit->record($actor, 'del_item', 'khotab', 'item', (int) $row->id, [
-                'ser_id' => $result['ser_id'],
-                'group_id' => $result['group_id'],
-                'author_id' => $result['author_id'],
-                'vedio' => $result['vedio'],
-                'location_id' => $location,
-                'title' => AuditText::digest($result['title']),
-            ], $ip);
+            // The writes — row, counters, location recounts, membership, audit — shared with the family bulk deletion
+            // (Phase 6B, KhotabItemDeletion): the same statements in the same order.
+            $result = $this->deletion->delete($actor, $row, $family, $ip)['result'];
 
             return $result;
-        });
+        }, KhotabLockProtocol::ATTEMPTS);
     }
 }

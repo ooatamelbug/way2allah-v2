@@ -5,6 +5,7 @@ namespace App\Domain\Admin\Actions\Khotab;
 use App\Domain\Admin\Models\AdminUser;
 use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\KhotabLockProtocol;
 use App\Domain\Content\Models\Series;
 use Illuminate\Support\Facades\DB;
 
@@ -47,11 +48,18 @@ final class ReArrangeKhotabSeriesItemsAction
         $values = array_map(static fn ($v) => is_scalar($v) ? (string) $v : '', $submitted);
         asort($values);
 
-        return DB::connection('main')->transaction(function () use ($actor, $series, $values, $ip) {
+        // See ReArrangeKhotabItemsAction: only the submitted ids that exist are locked and written.
+        $existing = KhotabReArrangeTargets::existing(array_keys($values));
+
+        return DB::connection('main')->transaction(function () use ($actor, $series, $values, $ip, $existing) {
             $main = DB::connection('main');
-            $row = $main->table('nuke_islamic_series')->where('id', $series->id)->lockForUpdate()->first(['id', 'group_id']);
+            $locks = KhotabLockProtocol::begin();
+            $locked = $locks->items($existing);
+            $row = $locks->series([(int) $series->id], ['id', 'group_id'])[(int) $series->id] ?? null;
             abort_if($row === null, 404);
-            $groupId = KhotabSeriesContext::groupId((int) $row->group_id);
+            // The series' group: locked (canonical order materials → series → group) and, exactly as
+            // KhotabSeriesContext::groupId() decided before, used only if it exists.
+            $groupId = $locks->groups([(int) $row->group_id]) !== [] ? (int) $row->group_id : 0;
 
             $order = [];
             $written = 0;
@@ -59,7 +67,7 @@ final class ReArrangeKhotabSeriesItemsAction
 
             foreach (array_keys($values) as $id) {
                 $id = (int) $id;
-                $written += $main->table('nuke_islamic_khotab')
+                $written += ! isset($locked[$id]) ? 0 : $main->table('nuke_islamic_khotab')
                     ->where('id', $id)->where('ser_id', $row->id)->where('group_id', $groupId)
                     ->update(['weight' => $weight]);
                 $order[] = ['id' => $id, 'weight' => $weight];
@@ -73,6 +81,6 @@ final class ReArrangeKhotabSeriesItemsAction
             ], $ip);
 
             return $written;
-        });
+        }, KhotabLockProtocol::ATTEMPTS);
     }
 }

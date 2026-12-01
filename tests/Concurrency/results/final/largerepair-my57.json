@@ -1,0 +1,356 @@
+{
+ "load_seconds": 119,
+ "dataset": {
+  "nuke_islamic_authors": 736,
+  "nuke_islamic_series": 14552,
+  "nuke_islamic_groups": 328,
+  "nuke_islamic_khotab": 292592
+ },
+ "wrong_before": {
+  "authors": 167,
+  "groups": 45
+ },
+ "reference": {
+  "ok": true,
+  "ms": 436583,
+  "peak_mb": 48,
+  "transactions": 744,
+  "complete": true,
+  "failed": []
+ },
+ "reference_changed_state": true,
+ "http_run": {
+  "seconds": 424,
+  "requests": [
+   {
+    "seq": 0,
+    "status": 200,
+    "ms": 25694,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 13,
+    "remaining": 723,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 1,
+    "status": 200,
+    "ms": 25099,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 30,
+    "remaining": 706,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 2,
+    "status": 200,
+    "ms": 25146,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 0,
+    "ms": 2002,
+    "outcome": "client gave up (lost response)"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 59,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 34,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 65,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 49,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 53,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 56,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 67,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 54,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 72,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 53,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 54,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 409,
+    "ms": 51,
+    "outcome": "busy",
+    "phase": 1,
+    "processed": 59,
+    "remaining": 677,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 3,
+    "status": 200,
+    "ms": 59,
+    "outcome": "replayed",
+    "phase": 1,
+    "processed": 101,
+    "remaining": 635,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 4,
+    "status": 200,
+    "ms": 59253,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 136,
+    "remaining": 600,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 5,
+    "outcome": "paused 20 s",
+    "audit_unchanged": true
+   },
+   {
+    "seq": 5,
+    "status": 200,
+    "ms": 25813,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 188,
+    "remaining": 548,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 6,
+    "status": 200,
+    "ms": 25159,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 248,
+    "remaining": 488,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 7,
+    "status": 200,
+    "ms": 25337,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 319,
+    "remaining": 417,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 8,
+    "status": 200,
+    "ms": 25111,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 394,
+    "remaining": 342,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 9,
+    "status": 200,
+    "ms": 25210,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 466,
+    "remaining": 270,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 10,
+    "status": 200,
+    "ms": 25225,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 539,
+    "remaining": 197,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 11,
+    "status": 200,
+    "ms": 25290,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 586,
+    "remaining": 150,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 12,
+    "status": 200,
+    "ms": 25136,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 648,
+    "remaining": 88,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 13,
+    "status": 200,
+    "ms": 26873,
+    "outcome": "executed",
+    "phase": 1,
+    "processed": 713,
+    "remaining": 23,
+    "total": 736,
+    "reconciliation": "pending"
+   },
+   {
+    "seq": 14,
+    "status": 200,
+    "ms": 11536,
+    "outcome": "executed",
+    "phase": 3,
+    "processed": 736,
+    "remaining": 0,
+    "total": 736,
+    "reconciliation": "done"
+   }
+  ],
+  "executed": 14,
+  "max_request_ms": 59253,
+  "final_status": "complete",
+  "failed": [],
+  "reconciliation": "done",
+  "unrelated_operation": {
+   "item": 292487,
+   "status": 302,
+   "ms": 174
+  },
+  "progress_consistent": true
+ },
+ "http_run_state_equals_reference": true,
+ "worker_slices": {
+  "count": 16,
+  "seconds": 441,
+  "max_ms": 52538,
+  "peak_mb": 48,
+  "ok": true,
+  "failed": []
+ },
+ "worker_state_equals_reference": true
+}

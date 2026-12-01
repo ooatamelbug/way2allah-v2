@@ -5614,6 +5614,38 @@ Owner-approved fix of a defect found by functional verification. Local only; not
 - **Status:** **OLD ADMINCP FUNCTIONAL PARITY — PAUSED BY OWNER — RESUME AFTER UPCOMING DEPLOYMENT.**
   Documentation only.
 
+## 156. KHOTAB MATERIAL FAMILY + GRX EXPORT FIXES — DEPLOYED TO PRODUCTION; NON-DESTRUCTIVE SMOKE TESTS PASSED; PRODUCTION WRITE TESTS DEFERRED (2026-12-01)
+
+- **Deployment:** performed manually by the owner on 2026-12-01 with kit `release-2026-11-30-khotab-family-grx`.
+  - 69 runtime files: 34 modified, 35 new incl. the migration `2026_11_28_100000_create_khotab_material_family_tables`.
+  - Checksums 69/69; PHP lint 58/58.
+  - Migrations 13/13 Ran (batch 8). `khotab_material_families` and `khotab_material_family_members` were created empty; no backfill; no legacy schema change.
+  - Configuration re-cached; route cache and compiled views cleared; application cache **not** cleared.
+  - No service restart and no `.env` change.
+  - Migration executed at about 20:49:13 CET, before maintenance.
+  - Maintenance window 21:15:34–21:27:12 CET (11 min 38 s), including manual execution and verification intervals; runtime file installation itself took about 2 s.
+  - No route cache: verified explicitly before deployment.
+  - The 69 / 69 checksum check covers the release files only, not the rest of the tree.
+- **Backups:** database `/backup/way2allah-predeploy-khotab-family-grx-20261201-202812` and originals `/backup/way2allah-khotab-family-grx-originals-20261201-203146`. Integrity checks passed. **No restore test.**
+- **Rollback decision (unchanged):** code only. Keep the migration, its record, both tables and any family data. Never run `migrate:rollback`.
+- **Production verification:** non-destructive only. Homepage, the affected category page and both incident GRX exports (`12242`, `12242-38`) return 200; the GRX bodies are 3,594 bytes, Windows-1256, CRLF, with identical SHA-256. The AdminCP edit, delete-confirmation, creation (mirror section, author search, archive.org metadata) and Repair Counts pages render.
+- **Decision (owner): no artificial production test data.**
+  - Family creation, mirror distribution, member selection, the family panel on persisted families, family deletion, a real repair sweep, GetRight compatibility and the full audio / group / series workflows are **not production-tested**. They rely on local evidence only (`docs/reports/khotab-material-family-final-verification.md`).
+  - The release is **not** described as fully production-functionally verified.
+- **Monitoring:** the log after deployment shows 6 errors and 266 warnings.
+  - The errors are the pre-existing ThumbnailService libpng iCCP error.
+  - The warnings: 256 proxied download source problems, 9 global-capacity refusals and 1 GRX data-quality diagnostic. None is attributed to the release without evidence.
+  - No GRX encoding error.
+- **Follow-ups recorded** (not blockers):
+  - LOCAL-01: mirror-group UX;
+  - LOCAL-02: ThumbnailService PNG error;
+  - M1–M3: monitoring;
+  - PW1–PW8: deferred production write tests;
+  - P1: single Laravel web server, **confirmed** by the owner;
+  - P2: effective end-to-end HTTP timeout ≥ 90 s, **still pending** (DNS goes direct to the server; Apache `Timeout` is 300 s).
+- **Records:** `docs/production/releases/2026-11-30-khotab-family-grx.md`; baseline `docs/production/baseline/2026-12-01-post-deployment-baseline.md`; `docs/production/known-issues.md`.
+- **Status:** **DEPLOYED. Non-destructive smoke tests passed; production write tests deferred.** Not yet committed: the owner commits from the same tree.
+
 ---
 
 ## Summary

@@ -1,0 +1,26 @@
+(node:87579) [UNDICI-WS] Warning: WebSockets are experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS logged in as super-admin
+PASS author form: mirror section shown, RTL, no row by default {"dir":"rtl","legend":"وصلات بديلة (اختياري)","rows":0,"count":"0"}
+PASS removing the middle row renumbers names and legends [{"legend":"الوصلة البديلة 1","names":["0"],"link":"https://cdn.example/p4b/a.mp4","vedio":"1","backup":false,"invalid":false,"errors":[]},{"legend":"الوصلة البديلة 2","names":["1"],"link":"https://cdn.example/p4b/c.mp4","vedio":"1","backup":true,"invalid":false,"errors":[]}]
+PASS the add button stops at 10 rows {"rows":10,"disabled":true,"count":"10"}
+remove pass {"buttons":10,"rows":9}
+remove pass {"buttons":9,"rows":8}
+remove pass {"buttons":8,"rows":7}
+remove pass {"buttons":7,"rows":6}
+remove pass {"buttons":6,"rows":5}
+remove pass {"buttons":5,"rows":4}
+remove pass {"buttons":4,"rows":3}
+remove pass {"buttons":3,"rows":2}
+PASS the add button is enabled again below 10
+PASS additional sheikh selected through the search 1
+PASS submit protection: «أضف» disabled while the request is in flight {"disabled":true,"text":"جارٍ الحفظ…"}
+PASS a second click while locked sends nothing (button stays disabled)
+PASS author page: success message for the multi-author creation
+PASS group page: refused, both rows restored with their values [{"legend":"الوصلة البديلة 1","names":["0"],"link":"https://cdn.example/p4b/fresh.mp4","vedio":"0","backup":true,"invalid":false,"errors":[]},{"legend":"الوصلة البديلة 2","names":["1"],"link":"https://archive.org/download/p4/taken.mp4","vedio":"1","backup":false,"invalid":true,"errors":["هذه الوصلة البديلة مضافة بالفعل لدى: أحمد شاكر (المادة #201، الوصلة #900)"]}]
+PASS group page: the conflict is shown on the right row only [[],["هذه الوصلة البديلة مضافة بالفعل لدى: أحمد شاكر (المادة #201، الوصلة #900)"]]
+PASS group page: corrected resubmission succeeds
+PASS series page: a row with a comment but no link is refused on that row, comment kept [{"legend":"الوصلة البديلة 1","names":["0"],"link":"","vedio":"1","backup":false,"invalid":true,"errors":["أدخل وصلة التحميل لهذه الوصلة البديلة."]}]
+PASS series page: valid submission succeeds
+PASS signed out before the second admin
+PASS without khotab.addmirror the mirror section is not rendered (the rest of the form is) {"section":false,"aa":true}

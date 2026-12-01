@@ -5,6 +5,7 @@ namespace App\Domain\Admin\Actions\Khotab;
 use App\Domain\Admin\Models\AdminUser;
 use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\KhotabLockProtocol;
 use App\Domain\Content\Models\KhotabGroup;
 use Illuminate\Support\Facades\DB;
 
@@ -26,6 +27,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Corrections: authorized (`khotab.sortitems` — menu key «ترتيب المواد»; OLD
  * called the inert `GreenZone('rearrange')`), one transaction, audited.
+ *
+ * Concurrency (Material Family design §19, D20, 2026-11-28): the submitted materials are locked by primary key
+ * BEFORE the group (canonical order materials → group, {@see KhotabLockProtocol}); before, the group came first and
+ * each weight update then locked a material. Same statements, weights, count and audit row; retried on a deadlock.
  */
 final class ReArrangeKhotabItemsAction
 {
@@ -49,9 +54,15 @@ final class ReArrangeKhotabItemsAction
         $values = array_map(static fn ($v) => is_scalar($v) ? (string) $v : '', $submitted);
         asort($values);
 
-        return DB::connection('main')->transaction(function () use ($actor, $group, $values, $ip) {
+        // The submitted ids that exist (plain read, before the transaction): only those are locked and written, so a
+        // stray id takes no gap lock. A missing id matched nothing before either; it still takes its weight position.
+        $existing = KhotabReArrangeTargets::existing(array_keys($values));
+
+        return DB::connection('main')->transaction(function () use ($actor, $group, $values, $ip, $existing) {
             $main = DB::connection('main');
-            $main->table('nuke_islamic_groups')->where('id', $group->id)->lockForUpdate()->first(['id']) ?? abort(404);
+            $locks = KhotabLockProtocol::begin();
+            $locked = $locks->items($existing);
+            $locks->groups([(int) $group->id]) !== [] || abort(404);
 
             $order = [];
             $written = 0;
@@ -59,7 +70,7 @@ final class ReArrangeKhotabItemsAction
 
             foreach (array_keys($values) as $id) {
                 $id = (int) $id;
-                $written += $main->table('nuke_islamic_khotab')
+                $written += ! isset($locked[$id]) ? 0 : $main->table('nuke_islamic_khotab')
                     ->where('id', $id)->where('ser_id', 0)->where('group_id', $group->id)
                     ->update(['weight' => $weight]);
                 $order[] = ['id' => $id, 'weight' => $weight];
@@ -72,6 +83,6 @@ final class ReArrangeKhotabItemsAction
             ], $ip);
 
             return $written;
-        });
+        }, KhotabLockProtocol::ATTEMPTS);
     }
 }

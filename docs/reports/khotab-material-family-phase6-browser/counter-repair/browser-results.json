@@ -1,0 +1,186 @@
+{
+  "passed": 18,
+  "total": 18,
+  "checks": [
+    {
+      "check": "logged in (super-admin)",
+      "ok": true
+    },
+    {
+      "check": "the «إصــــلاح الـــعــدادات» control (with its confirmation) opens the progress page",
+      "ok": true
+    },
+    {
+      "check": "progress is shown while running (phase, total, processed + remaining = total)",
+      "ok": true,
+      "detail": {
+        "status": "incomplete",
+        "message": "لم يكتمل الإصلاح بعد: ما زالت هناك دعاة لم يُعالَجوا.",
+        "phase": "المرحلة الأولى: إصلاح عدادات الدعاة",
+        "total": "313",
+        "processed": "95",
+        "remaining": "218",
+        "failed": "0",
+        "reconciliation": "لم تبدأ بعد",
+        "requests": "1",
+        "cont": true,
+        "fresh": false
+      }
+    },
+    {
+      "check": "completed both phases with one click: success message, reconciliation done, no failure",
+      "ok": true,
+      "detail": {
+        "status": null,
+        "message": "اكتمل إصلاح العدادات بنجاح: عولج جميع الدعاة واكتملت مطابقة عدادات المجموعات.",
+        "phase": "انتهت المرحلتان",
+        "total": "313",
+        "processed": "313",
+        "remaining": "0",
+        "failed": "0",
+        "reconciliation": "اكتملت",
+        "requests": "4",
+        "cont": false,
+        "fresh": true
+      }
+    },
+    {
+      "check": "several automatic requests, one at a time (never overlapping)",
+      "ok": true,
+      "detail": {
+        "requests": 4,
+        "total_ms": 3642,
+        "peak_ms": 1092
+      }
+    },
+    {
+      "check": "every counter exact afterwards; one repair_counts audit row per changed author",
+      "ok": true,
+      "detail": {
+        "wrongBefore": 303,
+        "audit": 304
+      }
+    },
+    {
+      "check": "after a reload mid-run: incomplete, «متابعة الإصلاح» offered, not running by itself",
+      "ok": true,
+      "detail": {
+        "status": null,
+        "message": "لم يكتمل الإصلاح بعد: ما زالت هناك دعاة لم يُعالَجوا.",
+        "phase": "المرحلة الأولى: إصلاح عدادات الدعاة",
+        "total": "313",
+        "processed": "188",
+        "remaining": "125",
+        "failed": "0",
+        "reconciliation": "لم تبدأ بعد",
+        "requests": "2",
+        "cont": true,
+        "fresh": false
+      }
+    },
+    {
+      "check": "… and no step is sent until the click",
+      "ok": true
+    },
+    {
+      "check": "three simultaneous requests for one step: exactly one executes; the others are busy, replayed or told the current state",
+      "ok": true,
+      "detail": [
+        {
+          "status": 200,
+          "outcome": "executed",
+          "seq": 4
+        },
+        {
+          "status": 200,
+          "outcome": "replayed",
+          "seq": 4
+        },
+        {
+          "status": 200,
+          "outcome": "replayed",
+          "seq": 4
+        }
+      ]
+    },
+    {
+      "check": "the explicit «متابعة الإصلاح» finishes the run; counters exact, no duplicated work",
+      "ok": true,
+      "detail": {
+        "status": null,
+        "message": "اكتمل إصلاح العدادات بنجاح: عولج جميع الدعاة واكتملت مطابقة عدادات المجموعات.",
+        "phase": "انتهت المرحلتان",
+        "total": "313",
+        "processed": "313",
+        "remaining": "0",
+        "failed": "0",
+        "reconciliation": "اكتملت",
+        "requests": "4",
+        "cont": false,
+        "fresh": true
+      }
+    },
+    {
+      "check": "a lost connection: the step is retried, the run completes, counters exact",
+      "ok": true,
+      "detail": {
+        "off": "تعذّر الاتصال — إعادة المحاولة (1 من 5)…",
+        "end": "اكتمل إصلاح العدادات بنجاح: عولج جميع الدعاة واكتملت مطابقة عدادات المجموعات."
+      }
+    },
+    {
+      "check": "logged out in the middle of an unfinished run",
+      "ok": true,
+      "detail": "opaqueredirect 0"
+    },
+    {
+      "check": "session expired mid-run: the page stops and explains it",
+      "ok": true,
+      "detail": "توقف الإصلاح: انتهت الجلسة أو لم تعد تملك الصلاحية. ما أُصلح بقي محفوظًا؛ أعد تحميل الصفحة."
+    },
+    {
+      "check": "after logging in again: «cannot be resumed» explained, only a NEW explicit start offered",
+      "ok": true,
+      "detail": {
+        "status": null,
+        "message": "لا توجد عملية إصلاح في هذه الجلسة.",
+        "phase": "—",
+        "total": "—",
+        "processed": "0",
+        "remaining": "—",
+        "failed": "0",
+        "reconciliation": "—",
+        "requests": "0",
+        "cont": false,
+        "fresh": true
+      }
+    },
+    {
+      "check": "… and nothing ran meanwhile (no silent restart)",
+      "ok": true,
+      "detail": 39
+    },
+    {
+      "check": "a new explicit start repairs everything",
+      "ok": true
+    },
+    {
+      "check": "narrow screen: the progress page fits the viewport",
+      "ok": true,
+      "detail": {
+        "l": 26,
+        "r": 364,
+        "vw": 390
+      }
+    },
+    {
+      "check": "measurements recorded",
+      "ok": true,
+      "detail": {
+        "requests": 4,
+        "total_ms": 3642,
+        "peak_ms": 1092
+      }
+    }
+  ]
+}

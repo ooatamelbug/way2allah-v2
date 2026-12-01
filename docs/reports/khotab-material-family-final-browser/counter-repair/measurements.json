@@ -1,0 +1,9 @@
+{
+  "budget_seconds": 1,
+  "first_run": {
+    "requests": 4,
+    "total_ms": 3766,
+    "peak_ms": 1141
+  },
+  "all_step_requests": 25
+}

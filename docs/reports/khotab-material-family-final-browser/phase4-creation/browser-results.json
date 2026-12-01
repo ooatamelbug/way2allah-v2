@@ -1,0 +1,157 @@
+[
+  {
+    "check": "logged in as super-admin",
+    "ok": true
+  },
+  {
+    "check": "author form: mirror section shown, RTL, no row by default",
+    "ok": true,
+    "detail": {
+      "dir": "rtl",
+      "legend": "وصلات بديلة (اختياري)",
+      "rows": 0,
+      "count": "0"
+    }
+  },
+  {
+    "check": "removing the middle row renumbers names and legends",
+    "ok": true,
+    "detail": [
+      {
+        "legend": "الوصلة البديلة 1",
+        "names": [
+          "0"
+        ],
+        "link": "https://cdn.example/p4b/a.mp4",
+        "vedio": "1",
+        "backup": false,
+        "invalid": false,
+        "errors": []
+      },
+      {
+        "legend": "الوصلة البديلة 2",
+        "names": [
+          "1"
+        ],
+        "link": "https://cdn.example/p4b/c.mp4",
+        "vedio": "1",
+        "backup": true,
+        "invalid": false,
+        "errors": []
+      }
+    ]
+  },
+  {
+    "check": "the add button stops at 10 rows",
+    "ok": true,
+    "detail": {
+      "rows": 10,
+      "disabled": true,
+      "count": "10"
+    }
+  },
+  {
+    "check": "the add button is enabled again below 10",
+    "ok": true
+  },
+  {
+    "check": "additional sheikh selected through the search",
+    "ok": true,
+    "detail": 1
+  },
+  {
+    "check": "submit protection: «أضف» disabled while the request is in flight",
+    "ok": true,
+    "detail": {
+      "disabled": true,
+      "text": "جارٍ الحفظ…"
+    }
+  },
+  {
+    "check": "a second click while locked sends nothing (button stays disabled)",
+    "ok": true
+  },
+  {
+    "check": "author page: success message for the multi-author creation",
+    "ok": true
+  },
+  {
+    "check": "group page: refused, both rows restored with their values",
+    "ok": true,
+    "detail": [
+      {
+        "legend": "الوصلة البديلة 1",
+        "names": [
+          "0"
+        ],
+        "link": "https://cdn.example/p4b/fresh.mp4",
+        "vedio": "0",
+        "backup": true,
+        "invalid": false,
+        "errors": []
+      },
+      {
+        "legend": "الوصلة البديلة 2",
+        "names": [
+          "1"
+        ],
+        "link": "https://archive.org/download/conc/taken.mp4",
+        "vedio": "1",
+        "backup": false,
+        "invalid": true,
+        "errors": [
+          "هذه الوصلة البديلة مضافة بالفعل لدى: الشيخ أحمد شاكر (المادة #201، الوصلة #900)"
+        ]
+      }
+    ]
+  },
+  {
+    "check": "group page: the conflict is shown on the right row only",
+    "ok": true,
+    "detail": [
+      [],
+      [
+        "هذه الوصلة البديلة مضافة بالفعل لدى: الشيخ أحمد شاكر (المادة #201، الوصلة #900)"
+      ]
+    ]
+  },
+  {
+    "check": "group page: corrected resubmission succeeds",
+    "ok": true
+  },
+  {
+    "check": "series page: a row with a comment but no link is refused on that row, comment kept",
+    "ok": true,
+    "detail": [
+      {
+        "legend": "الوصلة البديلة 1",
+        "names": [
+          "0"
+        ],
+        "link": "",
+        "vedio": "1",
+        "backup": false,
+        "invalid": true,
+        "errors": [
+          "أدخل وصلة التحميل لهذه الوصلة البديلة."
+        ]
+      }
+    ]
+  },
+  {
+    "check": "series page: valid submission succeeds",
+    "ok": true
+  },
+  {
+    "check": "signed out before the second admin",
+    "ok": true
+  },
+  {
+    "check": "without khotab.addmirror the mirror section is not rendered (the rest of the form is)",
+    "ok": true,
+    "detail": {
+      "section": false,
+      "aa": true
+    }
+  }
+]

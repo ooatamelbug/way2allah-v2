@@ -17,6 +17,7 @@ use App\Domain\Content\Support\AutocompleteFiles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ContextualAdminHarness as H;
+use Tests\Support\RepairSweepDriver;
 
 uses(RefreshDatabase::class);
 
@@ -177,8 +178,10 @@ it('the sweep repairs every author once with the approved per-author writes, and
     H::insert('nuke_islamic_khotab', ['author' => 7, 'title' => 'مخفية', 'vedio' => 0, 'hidden' => 1]);
     $main->table('nuke_islamic_authors')->update(['pdf' => 3, 'docx' => 2, 'advfile' => 1]);
 
-    $this->withSession(H::session(H::admin(['khotab.editauthor'], 'fix')))->post(mainRoute('repair-counts', 'audio'))
-        ->assertRedirect('/khotab-audio.htm')->assertSessionHas('contextual_admin_success');
+    // Phase 6C: one explicit start opens the progress page; its automatic steps run the sweep to the end.
+    $run = RepairSweepDriver::run($this, H::admin(['khotab.editauthor'], 'fix'), 'audio');
+    $run['start']->assertRedirect(route('admin.khotab.main.repair-counts.show', ['media' => 'audio']));
+    expect($run['last']['status'])->toBe('complete');
 
     // counters from all items, hidden included
     expect([(int) mrow('nuke_islamic_authors', 7, 'vedio'), (int) mrow('nuke_islamic_authors', 7, 'audio')])->toBe([2, 1])

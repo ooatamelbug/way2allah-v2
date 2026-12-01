@@ -30,7 +30,13 @@ final class MirrorAdminHarness
         InMemoryConnection::setup('main', [
             'nuke_authors' => MainSchema::nukeAuthors(),
             'nuke_islamic_khotab' => MainSchema::nukeIslamicKhotab(),
+            // Material Family (Phase 3): written by multi-author creation and the single delete.
+            'khotab_material_families' => MainSchema::khotabMaterialFamilies(),
+            'khotab_material_family_members' => MainSchema::khotabMaterialFamilyMembers(),
             'nuke_islamic_mirror' => MainSchema::nukeIslamicMirror(),
+            // The Khotab mirror insert locks the material's author row (Material Family design §8, D9); production
+            // always has this table.
+            'nuke_islamic_authors' => MainSchema::nukeIslamicAuthors(),
             'nuke_anasheed_anasheed' => MainSchema::nukeAnasheedAnasheed(),
             'nuke_anasheed_mirror' => MainSchema::nukeAnasheedMirror(),
             'admin_audit_log' => MainSchema::adminAuditLog(),

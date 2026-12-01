@@ -32,6 +32,9 @@ final class ContextualAdminHarness
             'nuke_w2a_cat' => MainSchema::nukeW2aCat(),
             'khotab_category_index' => MainSchema::khotabCategoryIndex(),
             'nuke_islamic_khotab' => MainSchema::nukeIslamicKhotab(),
+            // Material Family (Phase 3): written by multi-author creation and the single delete.
+            'khotab_material_families' => MainSchema::khotabMaterialFamilies(),
+            'khotab_material_family_members' => MainSchema::khotabMaterialFamilyMembers(),
             'nuke_islamic_authors' => MainSchema::nukeIslamicAuthors(),
             'nuke_islamic_series' => MainSchema::nukeIslamicSeries(),
             'nuke_islamic_groups' => MainSchema::nukeIslamicGroups(),

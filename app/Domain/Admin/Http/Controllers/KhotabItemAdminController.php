@@ -2,15 +2,23 @@
 
 namespace App\Domain\Admin\Http\Controllers;
 
+use App\Domain\Admin\Actions\Khotab\DeleteKhotabFamilyItemsAction;
 use App\Domain\Admin\Actions\Khotab\DeleteKhotabItemAction;
+use App\Domain\Admin\Actions\Khotab\KhotabBulkDeleteConfirmation;
+use App\Domain\Admin\Actions\Khotab\KhotabBulkDeletionStale;
+use App\Domain\Admin\Actions\Khotab\KhotabFamilyDeletionReview;
+use App\Domain\Admin\Actions\Khotab\KhotabFamilyPanel;
 use App\Domain\Admin\Actions\Khotab\KhotabItemComments;
 use App\Domain\Admin\Actions\Khotab\KhotabItemFiles;
 use App\Domain\Admin\Actions\Khotab\LeechKhotabItemImagesAction;
 use App\Domain\Admin\Actions\Khotab\MoveKhotabItemAction;
 use App\Domain\Admin\Actions\Khotab\UpdateKhotabItemAction;
 use App\Domain\Admin\Contextual\ContextualReturn;
+use App\Domain\Admin\Http\Requests\Khotab\DestroyKhotabFamilyItemsRequest;
+use App\Domain\Admin\Http\Requests\Khotab\ReviewKhotabFamilyDeletionRequest;
 use App\Domain\Admin\Http\Requests\Khotab\UpdateKhotabItemRequest;
 use App\Domain\Admin\Models\AdminUser;
+use App\Domain\Admin\Support\ArabicCount;
 use App\Domain\Content\Models\Comment;
 use App\Domain\Content\Models\KhotabItem;
 use App\Domain\Content\Support\MediaPathResolver;
@@ -59,6 +67,8 @@ class KhotabItemAdminController
             'locations' => $main->table('nuke_islamic_locations')->orderByRaw($this->byTitle())->get(['id', 'title']),
             'linkEditable' => UpdateKhotabItemAction::linkEditable($this->actor(), $item),
             'banner' => (int) $item->getAttribute('banner') === 1 ? MediaUrl::asset(KhotabItemFiles::path('banner', (int) $item->id)) : null,
+            // Phase 5 (D11): the read-only Material Family panel; null for every historical material.
+            'familyPanel' => app(KhotabFamilyPanel::class)->for($this->actor(), $item),
         ]);
     }
 
@@ -126,7 +136,67 @@ class KhotabItemAdminController
         return view('admin.khotab.items.delete', [
             'item' => $item,
             'author' => DB::connection('main')->table('nuke_islamic_authors')->where('id', $item->author)->first(['prename', 'name']),
+            // Phase 6B: the separate «حذف مواد مرتبطة» section (null for every historical material — the page is unchanged).
+            'familyPanel' => app(KhotabFamilyPanel::class)->for($this->actor(), $item),
         ]);
+    }
+
+    /** Phase 6B — step 2 of the family bulk deletion: resolve the selection, store the one-time confirmation, review. */
+    public function reviewFamilyDestroy(ReviewKhotabFamilyDeletionRequest $request, KhotabItem $item, KhotabFamilyDeletionReview $review): RedirectResponse
+    {
+        $data = $request->validated();
+        $reviewed = $review->review($this->actor(), $item, (string) $data['scope'], array_values((array) ($data['targets'] ?? [])));
+        KhotabBulkDeleteConfirmation::issue($request->session(), $reviewed['payload']);
+
+        return redirect()->route('admin.khotab.items.delete.review.show', ['item' => $item->id]);
+    }
+
+    /** The review page of the pending confirmation (GET: shows; never deletes). */
+    public function showFamilyDestroy(Request $request, KhotabItem $item): View|RedirectResponse
+    {
+        $payload = KhotabBulkDeleteConfirmation::pending($request->session(), $this->actor(), (int) $item->id);
+        if ($payload === null) {
+            return redirect()->route('admin.khotab.items.delete', ['item' => $item->id])->with('error', KhotabBulkDeleteConfirmation::EXPIRED);
+        }
+
+        return view('admin.khotab.items.delete-family-review', ['item' => $item, 'payload' => $payload]);
+    }
+
+    /** Phase 6B — step 3: consume the confirmation and delete, atomically. */
+    public function destroyFamily(DestroyKhotabFamilyItemsRequest $request, KhotabItem $item, DeleteKhotabFamilyItemsAction $action): RedirectResponse
+    {
+        $session = $request->session();
+        $payload = KhotabBulkDeleteConfirmation::pending($session, $this->actor(), (int) $item->id, (string) $request->validated('nonce'));
+        if ($payload === null) {
+            return redirect()->route('admin.khotab.items.delete', ['item' => $item->id])->with('error', KhotabBulkDeleteConfirmation::EXPIRED);
+        }
+        if ((int) $request->validated('typed_count') !== count($payload['ids'])) {
+            // A form error keeps the confirmation: the same review page, with the message.
+            return redirect()->route('admin.khotab.items.delete.review.show', ['item' => $item->id])
+                ->withErrors(['typed_count' => 'العدد المكتوب لا يطابق عدد المواد المختارة للحذف.']);
+        }
+        if (! KhotabBulkDeleteConfirmation::consume($session, $payload)) {
+            return redirect()->route('admin.khotab.items.delete', ['item' => $item->id])->with('error', KhotabBulkDeleteConfirmation::USED);
+        }
+
+        try {
+            $result = $action->execute($this->actor(), $payload, $request->ip());
+        } catch (KhotabBulkDeletionStale $stale) {
+            return KhotabItem::query()->whereKey($item->id)->exists()
+                ? redirect()->route('admin.khotab.items.delete', ['item' => $item->id])->with('error', $stale->getMessage())
+                : redirect()->route('admin.mirrors.khotab.index')->with('error', $stale->getMessage());
+        }
+
+        $message = 'تم حذف '.ArabicCount::genitive(count($result['deleted']), ArabicCount::MATERIAL).': #'.implode('، #', $result['deleted']).'.';
+        $route = $result['route'];
+        $target = match (true) {
+            $route === null => '/khotab-item-'.$item->id.'.htm',
+            $route['ser_id'] > 0 => '/khotab-series-'.$route['ser_id'].'.htm',
+            $route['group_id'] > 0 => '/khotab-group-'.$route['group_id'].'.htm',
+            default => '/khotab-'.($route['vedio'] === 1 ? 'video' : 'audio').'-'.$route['author_id'].'.htm',
+        };
+
+        return redirect()->to($target)->with(ContextualReturn::FLASH, $message);
     }
 
     public function destroy(Request $request, KhotabItem $item, DeleteKhotabItemAction $action): RedirectResponse

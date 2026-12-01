@@ -3,8 +3,10 @@
 namespace App\Domain\Admin\Actions\Mirrors;
 
 use App\Domain\Admin\Models\AdminUser;
-use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\Constraints\KhotabMediaTarget;
+use App\Domain\Admin\Support\KhotabLockProtocol;
+use App\Domain\Admin\Support\KhotabStorableText;
 use App\Domain\Content\Models\KhotabItem;
 use App\Domain\Content\Models\Mirror;
 use Illuminate\Support\Facades\DB;
@@ -22,12 +24,35 @@ use Illuminate\Validation\ValidationException;
  * that default is `down = 2, trial = 0`, so a new mirror is immediately
  * backup-eligible — that is intended, and setting any of those columns
  * here would silently change backup enrolment.
+ *
+ * **Concurrency (D9, Material Family design §8, 2026-11-28).** The duplicate
+ * guard used to be the transaction's first statement, a plain read without
+ * any lock, so two identical submissions could both pass it. The insert now
+ * follows {@see KhotabLockProtocol}: the material row (L1), re-reading its
+ * current author, then that author's row (L4), and only then the guard — the
+ * first plain read, so it sees every mirror committed before the locks. Two
+ * submissions for the same author now run one after the other and the
+ * second is refused. Columns, counters, audit rows, messages and the
+ * duplicate rule itself are unchanged; the transaction is retried on a
+ * deadlock (D17).
+ *
+ * **Missing material (D21, Phase 1B).** The material is revalidated under its
+ * lock: if it no longer exists the insert is refused
+ * ({@see KhotabMirrorTargetMissing}) and nothing is written — before, the
+ * mirror was inserted as an orphan. Existing orphan mirrors are not touched.
+ *
+ * **Shared writer (Phase 4A, D30, 2026-11-29).** The duplicate query, the row, the parent counter and the two audit
+ * rows are now written by {@see KhotabMirrorWriter}, shared with mirrors at material creation; this action keeps
+ * what is the caller's: authorization, the transaction and the locks. Statements and results are unchanged.
+ *
+ * **Audit source (D33, 2026-11-29).** Both audit rows now carry `source: single` — the one approved change to this
+ * path's results; creation writes `creation`, the family path `family_bulk`.
  */
 final class InsertKhotabMirrorAction
 {
     public function __construct(
         private readonly AdminRecordAuthorizer $authorizer,
-        private readonly AdminAuditRecorder $audit,
+        private readonly KhotabMirrorWriter $writer,
     ) {}
 
     /**
@@ -36,80 +61,37 @@ final class InsertKhotabMirrorAction
     public function execute(AdminUser $actor, KhotabItem $item, array $data, ?string $ip = null): Mirror
     {
         $this->authorizer->authorize($actor, 'khotab.addmirror', $item);
+        // D36: a link the column cannot store is refused here, before the duplicate query could fail on it.
+        $this->writer->assertSupportedLinks(['link' => (string) $data['link']]);
+        KhotabStorableText::assert(['comment' => ['nuke_islamic_mirror', 'comment', $data['comment'] ?? null, KhotabStorableText::MIRROR_COMMENT]]);   // D37
 
         return DB::connection('main')->transaction(function () use ($actor, $item, $data, $ip) {
             $link = (string) $data['link'];
 
-            $this->guardAgainstAuthorDuplicate($item, $link);
+            $locks = KhotabLockProtocol::begin();
+            $row = $locks->items([(int) $item->id], ['id', 'author', 'vedio'])[(int) $item->id] ?? null;
+            // D21: a material deleted since the page loaded gets no mirror — nothing is written, no counter, no audit.
+            if ($row === null) {
+                throw new KhotabMirrorTargetMissing((int) $item->id);
+            }
+            // Re-authorized on the locked row's section, and the CURRENT author (read under the material lock — a
+            // concurrent move cannot change it any more) scopes the duplicate guard.
+            $this->authorizer->authorize($actor, 'khotab.addmirror', new KhotabMediaTarget((int) $row->vedio));
+            $authorId = (int) ($row->author ?? 0);
+            $locks->authors([$authorId]);
 
-            $time = time();
+            // OLD's duplicate guard, scoped by the current author — the first plain read, after every lock.
+            $existing = $this->writer->existingForAuthor($authorId, $link);
+            if ($existing !== null) {
+                throw ValidationException::withMessages([
+                    'link' => "هذه الوصلة مضافة بقاعدة بيانات الموقع في المادة #{$existing->khid} (الوصلة #{$existing->id}).",
+                ]);
+            }
 
-            $mirror = new Mirror;
-            $mirror->forceFill([
-                'khid' => (int) $item->id,
-                'link' => $link,
-                'comment' => (string) ($data['comment'] ?? ''),
-                'linksize' => MirrorParentCounter::megabytesToBytes($data['linksize_mb'] ?? 0),
-                'vedio' => (int) $data['vedio'],
-                'backupme' => empty($data['backupme']) ? 0 : 1,
-                'time' => $time,
-            ])->save();
-
-            MirrorParentCounter::increment('nuke_islamic_khotab', (int) $item->id, $time);
-
-            // Dual-row convention (3E.2 §8.2.2): one row for the mirror —
-            // carrying the *mirror's own* id, which OLD got wrong — and one
-            // for the item, so "what happened to this item" is answerable
-            // from the entity index alone.
-            $this->audit->record($actor, 'add_mirror', 'khotab', 'mirror', (int) $mirror->id, [
-                'item_id' => (int) $item->id,
-                'link' => $link,
-                'comment' => $mirror->comment,
-                'linksize' => (int) $mirror->linksize,
-                'vedio' => (int) $mirror->vedio,
-                'backupme' => (int) $mirror->backupme,
-            ], $ip);
-
-            $this->audit->record($actor, 'add_mirror', 'khotab', 'item', (int) $item->id, [
-                'mirror_id' => (int) $mirror->id,
-            ], $ip);
+            // Row, parent counter and the dual audit rows — the shared writer (Phase 4A); D33: both rows say `source: single`.
+            $mirror = $this->writer->insert($actor, (int) $item->id, KhotabMirrorWriter::columns($data), time(), $ip, ['source' => 'single']);
 
             return $mirror;
-        });
-    }
-
-    /**
-     * OLD's one duplicate guard (3E.1 §3.5), reproduced exactly, and only
-     * on this insert path — OLD never checked on edit, re-parent, merge or
-     * the backup tool, and neither does Laravel.
-     *
-     * Scope: every mirror whose parent item has the same author, across all
-     * of that author's items, series and groups. The inner join means
-     * orphan mirrors are invisible to it, as they were to OLD.
-     *
-     * `(int) ($item->author ?? 0)` is OLD's own coercion. Production's
-     * `author` column is nullable, and OLD turned NULL into `0` before
-     * comparing — so a NULL-author item is checked against literal-0
-     * authors and never against other NULL-author items. That gap is
-     * reproduced rather than closed, because closing it would be new
-     * duplicate rejection the contract does not authorize.
-     *
-     * Comparison is left to the database (`=` under the column's own
-     * collation), exactly as OLD's SQL did.
-     */
-    private function guardAgainstAuthorDuplicate(KhotabItem $item, string $link): void
-    {
-        $existing = DB::connection('main')->table('nuke_islamic_mirror as m')
-            ->join('nuke_islamic_khotab as k', 'm.khid', '=', 'k.id')
-            ->where('m.link', $link)
-            ->where('k.author', (int) ($item->author ?? 0))
-            ->select(['m.id', 'm.khid'])
-            ->first();
-
-        if ($existing !== null) {
-            throw ValidationException::withMessages([
-                'link' => "هذه الوصلة مضافة بقاعدة بيانات الموقع في المادة #{$existing->khid} (الوصلة #{$existing->id}).",
-            ]);
-        }
+        }, KhotabLockProtocol::ATTEMPTS);
     }
 }

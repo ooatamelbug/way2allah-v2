@@ -10,6 +10,7 @@ use App\Domain\Admin\Actions\Khotab\FastCopyKhotabCategoriesAction;
 use App\Domain\Admin\Actions\Khotab\InsertKhotabItemAction;
 use App\Domain\Admin\Actions\Khotab\InsertKhotabSeriesAction;
 use App\Domain\Admin\Actions\Khotab\KhotabAdditionalAuthorCopies;
+use App\Domain\Admin\Actions\Khotab\KhotabCreationMirrors;
 use App\Domain\Admin\Actions\Khotab\ReArrangeKhotabItemsAction;
 use App\Domain\Admin\Actions\Khotab\UpdateKhotabGroupAction;
 use App\Domain\Admin\Contextual\ContextualReturn;
@@ -171,6 +172,8 @@ class KhotabGroupAdminController
             'author' => $main->table('nuke_islamic_authors')->where('id', $group->author_id)->first(['id', 'prename', 'name']),
             'locations' => $main->table('nuke_islamic_locations')->orderByRaw('BINARY title ASC')->get(['id', 'title']),
             'additionalAuthors' => KhotabAdditionalAuthorCopies::selectedForForm(old('additional_authors'), (int) $group->author_id),
+            // Phase 4B (D4): the optional mirror section, only for admins allowed to add mirrors in this section.
+            'canAddMirrors' => app(KhotabCreationMirrors::class)->allowedFor($this->actor(), (int) $group->vedio),
         ]);
     }
 

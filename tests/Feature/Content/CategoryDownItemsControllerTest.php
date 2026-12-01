@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Tests\Support\Fixtures\MainSchema;
 use Tests\Support\InMemoryConnection;
 
@@ -279,12 +280,21 @@ it('the additional real items found in the broader 150-series sample (110233/224
     expect($response->getContent())->not->toBeEmpty();
 });
 
-it('a genuinely unknown character still not covered by the approved allowlist continues to trigger a controlled 500', function () {
+// GRX comprehensive fix (2026-11-28, ADR-GRX-02 Group L): an unknown character no longer fails the whole
+// export with a 500 — it becomes a visible "_" and a structured diagnostic; the other materials stay available.
+it('a genuinely unknown character becomes a visible underscore with a diagnostic instead of a 500', function () {
+    Log::spy();
     DB::connection('main')->table('nuke_islamic_series')->insert(['id' => 9, 'title' => 'Series']);
     DB::connection('main')->table('nuke_islamic_khotab')->insert([
-        'id' => 1, 'ser_id' => 9, 'hidden' => 0, 'link' => 'https://example.com/a.mp3',
-        'title' => "بسم الله \u{1EE00}", // outside the approved allowlist entirely
+        ['id' => 1, 'ser_id' => 9, 'hidden' => 0, 'link' => 'https://example.com/a.mp3',
+            'title' => "بسم الله \u{1EE00}"], // outside every approved rule
+        ['id' => 2, 'ser_id' => 9, 'hidden' => 0, 'link' => 'https://example.com/b.mp3', 'title' => 'Other'],
     ]);
 
-    $this->get('/khotab-series-9.grx')->assertStatus(500);
+    $decoded = iconv('windows-1256', 'utf-8', $this->get('/khotab-series-9.grx')->assertOk()->getContent());
+
+    expect($decoded)->toContain('بسم الله _.mp3.GetRight')->toContain('Other.mp3.GetRight');
+    Log::shouldHaveReceived('warning')->once()
+        ->withArgs(fn ($message, $context) => $context['events']['character_fallback']['codepoints'] === ['U+1EE00']
+            && $context['events']['character_fallback']['ids'] === [1]);
 });

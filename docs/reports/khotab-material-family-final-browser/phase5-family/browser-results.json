@@ -1,0 +1,154 @@
+{
+  "passed": 19,
+  "total": 19,
+  "checks": [
+    {
+      "check": "logged in (conc-both)",
+      "ok": true
+    },
+    {
+      "check": "mirror page: family panel present, RTL, the three members in family order",
+      "ok": true,
+      "detail": [
+        501,
+        502,
+        503
+      ]
+    },
+    {
+      "check": "current member indicator on 501 only",
+      "ok": true
+    },
+    {
+      "check": "default selection: the current material only",
+      "ok": true,
+      "detail": {
+        "checked": [
+          true,
+          false,
+          false
+        ],
+        "count": "المواد المختارة: 1"
+      }
+    },
+    {
+      "check": "hidden member marked «مخفية», current authors and actual counts shown",
+      "ok": true,
+      "detail": [
+        "#501 خطبة الجمعة: فضل العلم المادة الحالية الشيخ محمد حسان مرئية 1 تعديل صفحة المادة",
+        "لا تملك صلاحية #502 خطبة الجمعة: فضل العلم (صوت) الشيخ أحمد شاكر صوتية 0 الوصلات تعديل صفحة المادة",
+        "#503 خطبة الجمعة: فضل العلم — نسخة الشيخ إبراهيم مخفية الشيخ إبراهيم الدويش مرئية 0 الوصلات تعديل صفحة المادة"
+      ]
+    },
+    {
+      "check": "visible but not modifiable member (audio, demo restriction) shown disabled with «لا تملك صلاحية»",
+      "ok": true
+    },
+    {
+      "check": "«تحديد الكل» selects every enabled member and never the disabled one",
+      "ok": true,
+      "detail": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "check": "«إلغاء التحديد» clears the selection, including the current material",
+      "ok": true
+    },
+    {
+      "check": "an empty selection is not submitted (client), with the message",
+      "ok": true
+    },
+    {
+      "check": "conflict: refused, the selection and the values are kept",
+      "ok": true,
+      "detail": {
+        "checked": [
+          true,
+          false,
+          true
+        ],
+        "kept": {
+          "link": "https://archive.org/download/conc/dup9.mp4",
+          "comment": "جودة عالية",
+          "top": "لم تُضف الوصلة إلى أي مادة — صحّح اختيار المواد المعلّمة أو الوصلة ثم أعد المحاولة.\nالمادة #503: هذه الوصلة مضافة بالفعل لدى الشيخ إبراهيم الدويش (المادة #301، الوصلة #901)."
+        }
+      }
+    },
+    {
+      "check": "conflict: shown on the conflicting target only, naming the author, material and mirror",
+      "ok": true,
+      "detail": [
+        [],
+        [],
+        [
+          "المادة #503: هذه الوصلة مضافة بالفعل لدى الشيخ إبراهيم الدويش (المادة #301، الوصلة #901)."
+        ]
+      ]
+    },
+    {
+      "check": "submission protection: «أضف الآن» disabled and «جارٍ الحفظ…» while the request is in flight",
+      "ok": true,
+      "detail": {
+        "disabled": true,
+        "text": "جارٍ الحفظ…"
+      }
+    },
+    {
+      "check": "success message names every target and its new mirror",
+      "ok": true,
+      "detail": "تمت إضافة الوصلة البديلة إلى مادتين: #501 (الوصلة #903)، #503 (الوصلة #904)."
+    },
+    {
+      "check": "a second click while locked sent nothing; counts now 2 / 0 / 1",
+      "ok": true,
+      "detail": [
+        "#501 خطبة الجمعة: فضل العلم المادة الحالية الشيخ محمد حسان مرئية 2 تعديل صفحة المادة",
+        "لا تملك صلاحية #502 خطبة الجمعة: فضل العلم (صوت) الشيخ أحمد شاكر صوتية 0 الوصلات تعديل صفحة المادة",
+        "#503 خطبة الجمعة: فضل العلم — نسخة الشيخ إبراهيم مخفية الشيخ إبراهيم الدويش مرئية 1 الوصلات تعديل صفحة المادة"
+      ]
+    },
+    {
+      "check": "a forged target (a historical material) is refused with the localized message",
+      "ok": true
+    },
+    {
+      "check": "edit page: read-only family panel (no selection), current indicator on 502",
+      "ok": true,
+      "detail": [
+        "#501 خطبة الجمعة: فضل العلم الشيخ محمد حسان مرئية 2 الوصلات تعديل صفحة المادة",
+        "#502 خطبة الجمعة: فضل العلم (صوت) المادة الحالية الشيخ أحمد شاكر صوتية 0 الوصلات صفحة المادة",
+        "#503 خطبة الجمعة: فضل العلم — نسخة الشيخ إبراهيم مخفية الشيخ إبراهيم الدويش مرئية 1 الوصلات تعديل صفحة المادة"
+      ]
+    },
+    {
+      "check": "historical material: no family panel, the page as before",
+      "ok": true
+    },
+    {
+      "check": "narrow screen: the panel fits the viewport, rows stacked, checkboxes usable",
+      "ok": true,
+      "detail": {
+        "panelRight": 364,
+        "panelLeft": 26,
+        "vw": 390,
+        "header": "none",
+        "boxes": [
+          18,
+          18,
+          18
+        ]
+      }
+    },
+    {
+      "check": "video-only admin: the audio member is not listed, linked, counted or present in any field",
+      "ok": true,
+      "detail": [
+        501,
+        503
+      ]
+    }
+  ]
+}

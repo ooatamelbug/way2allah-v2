@@ -1,0 +1,44 @@
+{
+ "exports": {
+  "whole": 14115,
+  "category": 72516,
+  "total": 86631
+ },
+ "only_in_baseline": [],
+ "only_in_candidate": [],
+ "body_differences": 0,
+ "first_body_differences": [],
+ "header_differences": 0,
+ "status_differences": 0,
+ "non_200": {
+  "baseline": 0,
+  "candidate": 0
+ },
+ "structural_failures": {
+  "baseline": {
+   "windows1256": 0,
+   "no_control_bytes": 0,
+   "records_equal_rows": 0,
+   "names_present": 0,
+   "names_windows_unique": 0,
+   "longest_path_le_259": 0
+  },
+  "candidate": {
+   "windows1256": 0,
+   "no_control_bytes": 0,
+   "records_equal_rows": 0,
+   "names_present": 0,
+   "names_windows_unique": 0,
+   "longest_path_le_259": 0
+  }
+ },
+ "not_deterministic": {
+  "baseline": 0,
+  "candidate": 0
+ },
+ "records": 803024,
+ "manifest_sha256": {
+  "baseline": "27b1375a7d3d156c13db37f11fbfed8bcb3de7d4f0c9901f4c7f367e856e4a83",
+  "candidate": "27b1375a7d3d156c13db37f11fbfed8bcb3de7d4f0c9901f4c7f367e856e4a83"
+ }
+}

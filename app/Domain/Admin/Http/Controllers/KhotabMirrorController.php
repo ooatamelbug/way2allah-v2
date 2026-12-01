@@ -2,8 +2,11 @@
 
 namespace App\Domain\Admin\Http\Controllers;
 
+use App\Domain\Admin\Actions\Khotab\KhotabFamilyPanel;
 use App\Domain\Admin\Actions\Mirrors\DeleteKhotabMirrorAction;
+use App\Domain\Admin\Actions\Mirrors\InsertKhotabFamilyMirrorAction;
 use App\Domain\Admin\Actions\Mirrors\InsertKhotabMirrorAction;
+use App\Domain\Admin\Actions\Mirrors\KhotabMirrorTargetMissing;
 use App\Domain\Admin\Actions\Mirrors\MoveKhotabMirrorAction;
 use App\Domain\Admin\Actions\Mirrors\UpdateKhotabMirrorAction;
 use App\Domain\Admin\Http\Requests\Mirrors\MoveKhotabMirrorRequest;
@@ -74,6 +77,8 @@ class KhotabMirrorController
         return view('admin.mirrors.khotab.show', [
             'item' => $khotabItem,
             'mirrors' => $khotabItem->mirrors()->orderBy('id')->get(),
+            // Phase 5: the Material Family panel (null for every historical material — the page is then unchanged).
+            'familyPanel' => app(KhotabFamilyPanel::class)->for($admin, $khotabItem),
             'clipboard' => $clipboard,
             'canAdd' => $this->authorizer->allows($admin, 'khotab.addmirror'),
             'canEdit' => $this->authorizer->allows($admin, 'khotab.editmirror', $khotabItem),
@@ -87,9 +92,29 @@ class KhotabMirrorController
         ]);
     }
 
-    public function store(StoreKhotabMirrorRequest $request, KhotabItem $khotabItem, InsertKhotabMirrorAction $action): RedirectResponse
+    public function store(StoreKhotabMirrorRequest $request, KhotabItem $khotabItem, InsertKhotabMirrorAction $action, InsertKhotabFamilyMirrorAction $family): RedirectResponse
     {
-        $mirror = $action->execute($this->actor(), $khotabItem, $request->validated(), $request->ip());
+        $data = $request->validated();
+        $targets = array_values((array) ($data['targets'] ?? []));
+        // Phase 5: a family selection other than exactly «this material» is the family path; everything else — the
+        // historical form without a selector, or the default selection — is the unchanged single path (source: single).
+        if ((string) ($data['family_form'] ?? '') === '1' && array_map('intval', $targets) !== [(int) $khotabItem->id]) {
+            try {
+                $mirrors = $family->execute($this->actor(), $khotabItem, $data, $targets, $request->ip());
+            } catch (KhotabMirrorTargetMissing $missing) {
+                return redirect()->route('admin.mirrors.khotab.index')->with('error', $missing->getMessage());
+            }
+
+            return redirect()->route('admin.mirrors.khotab.show', $khotabItem)
+                ->with('success', InsertKhotabFamilyMirrorAction::successMessage($mirrors));
+        }
+
+        try {
+            $mirror = $action->execute($this->actor(), $khotabItem, $data, $request->ip());
+        } catch (KhotabMirrorTargetMissing $missing) {
+            // D21: the material was deleted meanwhile — its page no longer exists, so back to the mirror lookup.
+            return redirect()->route('admin.mirrors.khotab.index')->with('error', $missing->getMessage());
+        }
 
         return redirect()->route('admin.mirrors.khotab.show', $khotabItem)
             ->with('success', "تمت إضافة الوصلة البديلة #{$mirror->id}");
@@ -154,7 +179,12 @@ class KhotabMirrorController
     {
         $target = KhotabItem::query()->findOrFail((int) $request->validated('target_item_id'));
 
-        $action->execute($this->actor(), $mirror, $target, $request->ip());
+        try {
+            $action->execute($this->actor(), $mirror, $target, $request->ip());
+        } catch (KhotabMirrorTargetMissing $missing) {
+            // D25: the target was deleted meanwhile — its page no longer exists; the mirror stays picked.
+            return redirect()->route('admin.mirrors.khotab.index')->with('error', $missing->getMessage());
+        }
 
         session()->forget(self::CLIPBOARD_KEY);
 

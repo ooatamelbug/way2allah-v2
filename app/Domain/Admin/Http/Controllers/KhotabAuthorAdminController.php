@@ -7,6 +7,7 @@ use App\Domain\Admin\Actions\Khotab\InsertKhotabAuthorGroupAction;
 use App\Domain\Admin\Actions\Khotab\InsertKhotabAuthorItemAction;
 use App\Domain\Admin\Actions\Khotab\InsertKhotabAuthorSeriesAction;
 use App\Domain\Admin\Actions\Khotab\KhotabAdditionalAuthorCopies;
+use App\Domain\Admin\Actions\Khotab\KhotabCreationMirrors;
 use App\Domain\Admin\Actions\Khotab\RepairKhotabAuthorCountersAction;
 use App\Domain\Admin\Actions\Khotab\UpdateKhotabAuthorAction;
 use App\Domain\Admin\Actions\Khotab\UploadKhotabAuthorImageAction;
@@ -133,6 +134,8 @@ class KhotabAuthorAdminController
             'channels' => $main->table('nuke_sat_channels')->orderByRaw($this->byTitle())->get(['id', 'title']),
             'locations' => $main->table('nuke_islamic_locations')->orderByRaw($this->byTitle())->get(['id', 'title']),
             'additionalAuthors' => KhotabAdditionalAuthorCopies::selectedForForm(old('additional_authors'), (int) $author->id),
+            // Phase 4B (D4): the optional mirror section, only for admins allowed to add mirrors in this section.
+            'canAddMirrors' => app(KhotabCreationMirrors::class)->allowedFor($this->actor(), $this->vedio($media)),
         ]);
     }
 

@@ -81,6 +81,11 @@
                                 <label><input type="checkbox" name="meta_follow" value="1" @checked(old('meta_follow', ! $errors->any()))> Follow</label>
                             </fieldset>
 
+                            {{-- Phase 4B: optional mirrors, written to the material and to every copy (only with khotab.addmirror). --}}
+                            @if ($canAddMirrors ?? false)
+                                @include('admin.khotab._creation-mirrors', ['media' => $media])
+                            @endif
+
                             {{-- Multi-author creation (2026-11-25): optional additional sheikhs, and the submit protection. --}}
                             @include('admin.khotab._additional-authors', ['primaryAuthorId' => $author->id, 'media' => $media, 'selected' => $additionalAuthors ?? []])
 

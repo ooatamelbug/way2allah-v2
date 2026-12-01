@@ -182,10 +182,13 @@ it('creates independent standalone copies for every additional sheikh, in each c
         expect((int) macMain()->table('nuke_islamic_authors_location')->where('author_id', $author)->where('location_id', 5)->value('count'))->toBe(1);
     }
 
-    // one audit row per record; copies carry the primary's id
+    // one audit row per record; copies carry the primary's id. Material Family (Phase 3, design §10): every add_item
+    // row names the family, followed by one add_family row.
     $audit = macMain()->table('admin_audit_log')->orderBy('id')->get();
-    expect($audit->pluck('action')->all())->toBe(['add_item', 'add_item', 'add_item'])
-        ->and($audit->pluck('entity_id')->map(fn ($v) => (int) $v)->all())->toBe([(int) $primary->id, (int) $copyA->id, (int) $copyB->id])
+    $familyId = (int) macMain()->table('khotab_material_families')->value('id');
+    expect($audit->pluck('action')->all())->toBe(['add_item', 'add_item', 'add_item', 'add_family'])
+        ->and($audit->pluck('entity_id')->map(fn ($v) => (int) $v)->all())->toBe([(int) $primary->id, (int) $copyA->id, (int) $copyB->id, $familyId])
+        ->and($audit->take(3)->map(fn ($r) => json_decode((string) $r->metadata, true)['family_id'])->all())->toBe([$familyId, $familyId, $familyId])
         ->and(json_decode((string) $audit[1]->metadata, true)['created_with'])->toBe((int) $primary->id)
         ->and(json_decode((string) $audit[2]->metadata, true))->toMatchArray(['created_with' => (int) $primary->id, 'author_id' => 9, 'group_id' => 0, 'series_id' => 0]);
 })->with(['author', 'group', 'series']);

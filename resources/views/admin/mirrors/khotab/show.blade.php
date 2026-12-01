@@ -23,6 +23,11 @@
             <p><a href="{{ route('admin.link-quality.khotab.item', $item) }}">صحة الروابط وإعادة الفحص ←</a></p>
         @endif
 
+        {{-- Phase 5: the Material Family panel, read-only here when this admin cannot add a mirror from this page. --}}
+        @if (($familyPanel ?? null) && ! ($canAdd && $familyPanel->hasTargets()))
+            @include('admin.khotab._family-panel', ['selectable' => false, 'onMirrorPage' => true])
+        @endif
+
         @if ($clipboard && $canUseClipboard)
             <div class="alert alert-info">
                 الوصلة #{{ $clipboard->id }} ({{ $clipboard->comment }}) جاهزة للنقل.
@@ -93,6 +98,10 @@
                 <label><input type="radio" name="vedio" value="0" @checked((string) old('vedio', (int) $item->vedio) === '0')> مادة صوتية</label>
                 <label><input type="radio" name="vedio" value="1" @checked((string) old('vedio', (int) $item->vedio) === '1')> مادة مرئية</label>
                 <label><input type="checkbox" name="backupme" value="1" @checked(old('backupme'))> إنزال نسخة إحتياطية ضمن أرشيف الموقع</label>
+                {{-- Phase 5: the target selection — only for a material with a family that has another viewable member. --}}
+                @if (($familyPanel ?? null) && $familyPanel->hasTargets())
+                    @include('admin.khotab._family-panel', ['selectable' => true, 'onMirrorPage' => true])
+                @endif
                 <button type="submit" class="btn green">أضف الآن</button>
             </form>
         </x-admin-portlet>

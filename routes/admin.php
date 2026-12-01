@@ -530,8 +530,12 @@ Route::middleware(['admin.role'])->prefix('admincp')->name('admin.')->group(func
                 Route::get('/authors/create', [KhotabMainAdminController::class, 'createAuthor'])->name('authors.create');
                 Route::post('/authors', [KhotabMainAdminController::class, 'storeAuthor'])->name('authors.store');
             });
-            Route::post('/repair-counts', [KhotabMainAdminController::class, 'repairCounts'])
-                ->middleware(['admin.permission:khotab.editauthor'])->name('repair-counts');
+            // Phase 6C: one explicit start (the control's POST), the progress page, and its automatic sequential steps.
+            Route::middleware(['admin.permission:khotab.editauthor'])->group(function () {
+                Route::post('/repair-counts', [KhotabMainAdminController::class, 'repairCounts'])->name('repair-counts');
+                Route::get('/repair-counts', [KhotabMainAdminController::class, 'repairCountsShow'])->name('repair-counts.show');
+                Route::post('/repair-counts/step', [KhotabMainAdminController::class, 'repairCountsStep'])->name('repair-counts.step');
+            });
             Route::middleware(['admin.permission:khotab.approvecomment,khotab.delcomment'])->group(function () {
                 Route::get('/comments', [KhotabMainAdminController::class, 'comments'])->name('comments');
                 Route::post('/comments', [KhotabMainAdminController::class, 'moderateComments'])->name('comments.moderate');
@@ -588,6 +592,11 @@ Route::middleware(['admin.role'])->prefix('admincp')->name('admin.')->group(func
             Route::middleware(['admin.permission:khotab.delitem'])->group(function () {
                 Route::get('/delete', [KhotabItemAdminController::class, 'confirmDestroy'])->name('delete');
                 Route::delete('/', [KhotabItemAdminController::class, 'destroy'])->name('destroy');
+                // Phase 6B — the family bulk deletion: review (POST stores the one-time confirmation, GET shows it, never
+                // deletes), then the confirmed DELETE. Same key and section scope as the single delete.
+                Route::post('/delete/review', [KhotabItemAdminController::class, 'reviewFamilyDestroy'])->name('delete.review');
+                Route::get('/delete/review', [KhotabItemAdminController::class, 'showFamilyDestroy'])->name('delete.review.show');
+                Route::delete('/delete/family', [KhotabItemAdminController::class, 'destroyFamily'])->name('delete.family');
             });
             Route::middleware(['admin.permission:khotab.uploadbanner'])->group(function () {
                 Route::get('/banner', [KhotabItemAdminController::class, 'banner'])->name('banner');

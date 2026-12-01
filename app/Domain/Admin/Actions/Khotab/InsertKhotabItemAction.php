@@ -5,6 +5,9 @@ namespace App\Domain\Admin\Actions\Khotab;
 use App\Domain\Admin\Models\AdminUser;
 use App\Domain\Admin\Support\AdminAuditRecorder;
 use App\Domain\Admin\Support\AdminRecordAuthorizer;
+use App\Domain\Admin\Support\Constraints\KhotabMediaTarget;
+use App\Domain\Admin\Support\KhotabLockProtocol;
+use App\Domain\Admin\Support\KhotabStorableText;
 use App\Domain\Content\Models\KhotabGroup;
 use App\Domain\Content\Support\MediaPathResolver;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +68,7 @@ final class InsertKhotabItemAction
         private readonly AdminAuditRecorder $audit,
         private readonly KhotabLocationCounts $locations,
         private readonly KhotabAdditionalAuthorCopies $copies,
+        private readonly KhotabCreationMirrors $mirrors,
     ) {}
 
     /**
@@ -77,6 +81,11 @@ final class InsertKhotabItemAction
         $this->authorizer->authorize($actor, 'khotab.additem', $group);
         $additional = KhotabAdditionalAuthorCopies::requestedIds($data);
         $this->copies->authorize($actor, (int) $group->vedio, $additional);
+        // Mirrors at creation (Phase 4B): khotab.addmirror for every new material, only when mirrors are posted.
+        $mirrors = KhotabCreationMirrors::requested($data);
+        $this->mirrors->authorize($actor, (int) $group->vedio, 1 + count($additional), $mirrors);
+        $this->mirrors->assertStorable($mirrors);   // D36 / D37, before the transaction
+        KhotabStorableText::assert(KhotabStorableText::materialFields($data));   // D37
 
         $title = (string) ($data['title'] ?? '');
         if (strlen(trim($title)) < 3) {
@@ -88,13 +97,16 @@ final class InsertKhotabItemAction
 
         $link = trim((string) ($data['link'] ?? ''));
 
-        [$id, $copies] = KhotabAdditionalAuthorCopies::transaction(function () use ($actor, $group, $data, $title, $link, $ip, $additional) {
+        [$id, $copies] = KhotabAdditionalAuthorCopies::transaction(function () use ($actor, $group, $data, $title, $link, $ip, $additional, $mirrors) {
             $main = DB::connection('main');
-            $row = $main->table('nuke_islamic_groups')->where('id', $group->id)->lockForUpdate()->first(['id', 'author_id', 'vedio']);
+            $locks = KhotabLockProtocol::begin();
+            $row = $locks->groups([(int) $group->id], ['id', 'author_id', 'vedio'])[(int) $group->id] ?? null;
             abort_if($row === null, 404);
+            // D32: authorization revalidated on the LOCKED group's section — never the copy loaded before the transaction.
+            $this->authorizeSection($actor, (int) $row->vedio, $additional, $mirrors);
 
             // Author rows locked before the duplicate check (locking reads only so far — see KhotabAdditionalAuthorCopies).
-            $locked = $this->copies->lockAuthors((int) $row->author_id, $additional);
+            $locked = $this->copies->lockAuthors((int) $row->author_id, $additional, $locks);
 
             if ($additional === []) {
                 $existing = $main->table('nuke_islamic_khotab')->where('link', $link)->where('author', $row->author_id)->first(['id', 'title']);
@@ -110,6 +122,9 @@ final class InsertKhotabItemAction
             if ($authorId < 1) {
                 throw ValidationException::withMessages(['title' => 'الداعية غير موجود']);
             }
+
+            // Mirror duplicates (Phase 4B): every selected author, after every lock — the same snapshot as the checks above.
+            $this->mirrors->assertFree($mirrors, [$authorId, ...$additional], $locked);
 
             $vedio = (int) $row->vedio;
             $location = (int) ($data['Location'] ?? 0);
@@ -154,6 +169,9 @@ final class InsertKhotabItemAction
                 $this->locations->update('group', (int) $row->id, $location);
             }
 
+            // Material Family (Phase 3): the family row of a multi-author submission, so every add_item row names it.
+            $familyId = $this->copies->openFamily($actor, $id, $additional);
+
             $this->audit->record($actor, 'add_item', 'khotab', 'item', $id, [
                 'group_id' => (int) $row->id,
                 'author_id' => $authorId,
@@ -162,9 +180,14 @@ final class InsertKhotabItemAction
                 'linksize' => $size,
                 'location_id' => $location,
                 'title' => AuditText::digest($title),
-            ], $ip);
+            ] + KhotabMaterialFamilies::auditField($familyId), $ip);
 
-            return [$id, $this->copies->insert($actor, $columns, $id, $additional, $ip)];
+            $copies = $this->copies->insert($actor, $columns, $id, $additional, $ip, $familyId);
+
+            // Every submitted mirror on every new material, in order (Phase 4B, shared KhotabMirrorWriter).
+            $this->mirrors->insert($actor, [$id, ...array_values($copies)], $mirrors, $familyId, time(), $ip);
+
+            return [$id, $copies];
         });
 
         // OLD downloaded the images after its database writes, outside any
@@ -180,7 +203,25 @@ final class InsertKhotabItemAction
             DB::connection('main')->table('nuke_islamic_khotab')->where('id', $id)->update($flags);
         }
 
-        return $copies === [] ? new KhotabItemCreation($id) : $this->copies->finishImages($id, $flags, $copies, $data);
+        // D34: the mirror count of the summary comes from the committed operation (this line runs only after the commit).
+        $result = $copies === [] ? new KhotabItemCreation($id) : $this->copies->finishImages($id, $flags, $copies, $data);
+
+        return $result->withMirrors(count($mirrors));
+    }
+
+    /**
+     * Every creation permission in the section `$vedio`: `khotab.additem` for the primary and each additional sheikh,
+     * `khotab.addmirror` per new material when mirrors are submitted. Before the transaction on the loaded group (a fast
+     * failure), and again inside it on the locked row (D32) — an AuthorizationException there rolls everything back.
+     *
+     * @param  list<int>  $additional
+     * @param  list<array<string, mixed>>  $mirrors
+     */
+    private function authorizeSection(AdminUser $actor, int $vedio, array $additional, array $mirrors): void
+    {
+        $this->authorizer->authorize($actor, 'khotab.additem', new KhotabMediaTarget($vedio));
+        $this->copies->authorize($actor, $vedio, $additional);
+        $this->mirrors->authorize($actor, $vedio, 1 + count($additional), $mirrors);
     }
 
     /** @param string $relative `media/…` as MediaPathResolver builds it */

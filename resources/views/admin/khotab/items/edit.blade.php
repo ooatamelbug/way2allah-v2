@@ -113,4 +113,11 @@
             <a href="/khotab-item-{{ $item->id }}.htm" class="btn default">رجوع</a>
         </form>
     </x-admin-portlet>
+
+    {{-- Phase 5 (D11): the read-only Material Family panel, outside the edit form; absent for historical materials. --}}
+    @if ($familyPanel ?? null)
+        <x-admin-portlet title="المواد المرتبطة" color="blue" icon="fa fa-sitemap">
+            @include('admin.khotab._family-panel', ['selectable' => false, 'onMirrorPage' => false])
+        </x-admin-portlet>
+    @endif
 @endsection

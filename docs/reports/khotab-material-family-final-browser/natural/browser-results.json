@@ -1,0 +1,253 @@
+{
+ "base": "http://127.0.0.1:18091",
+ "engine": "maria",
+ "checks": [
+  {
+   "check": "logged in (super-admin)",
+   "ok": true
+  },
+  {
+   "check": "author entry: RTL page, «التالي» shown, the rest hidden",
+   "ok": true
+  },
+  {
+   "check": "author entry: «التالي» read archive.org — size, thumbnails, the form revealed",
+   "ok": true,
+   "detail": {
+    "done": true,
+    "size": "51647659",
+    "frames": 18,
+    "visible": true
+   }
+  },
+  {
+   "check": "author entry: additional sheikh through the search",
+   "ok": true
+  },
+  {
+   "check": "author entry: two materials (7 and 8), the archive size stored, one family, the mirror on both",
+   "ok": true,
+   "detail": [
+    {
+     "id": 612,
+     "author": 7,
+     "linksize": 51647659
+    },
+    {
+     "id": 613,
+     "author": 8,
+     "linksize": 51647659
+    }
+   ]
+  },
+  {
+   "check": "author entry: the success message names the copies and mirrors",
+   "ok": true,
+   "detail": "تمت إضافة مادتين (المواد: #612، #613)، وأُضيفت إلى كل مادة وصلة بديلة واحدة، أي وصلتان بديلتان في المجموع."
+  },
+  {
+   "check": "author entry: the archive.org still frame downloaded and stored (no image warning)",
+   "ok": true,
+   "detail": "تمت إضافة مادتين (المواد: #612، #613)، وأُضيفت إلى كل مادة وصلة بديلة واحدة، أي وصلتان بديلتان في المجموع."
+  },
+  {
+   "check": "group entry: «التالي» read archive.org",
+   "ok": true,
+   "detail": {
+    "done": true,
+    "size": "53377919",
+    "frames": 18,
+    "visible": true
+   }
+  },
+  {
+   "check": "group entry: D37 messages for the title and the mirror comment",
+   "ok": true,
+   "detail": "يحتوي عنوان المادة على أحرف لا يدعمها نظام التخزين الحالي (مثل الرموز التعبيرية). يرجى إزالتها أو استبدالها ثم الحفظ مرة أخرى.\n                            يحتوي تعليق الوصلة البديلة على أحرف لا يدعمها نظام التخزين الحالي (مثل الرموز التعبيرية). يرجى إزالتها أو استبدالها ثم الحفظ مرة أخرى. | يحتوي تع"
+  },
+  {
+   "check": "group entry: every submitted value kept (title, comment, link, sheikh, mirror row)",
+   "ok": true,
+   "detail": {
+    "title": "عنوان 😀",
+    "more": "تعليق على المادة",
+    "link": "https://archive.org/download/Media-way2Allah_4643/﴿_sm_atkwa_wahsnwa_﴾_._alkhrwg_mn_alteh_._d_._hazm_shwman_med.mp4",
+    "authors": 1,
+    "mirror": "https://archive.org/download/Media-way2Allah_4643/final-group-mirror.mp4",
+    "comment": "تعليق 😀"
+   }
+  },
+  {
+   "check": "group entry: nothing was written",
+   "ok": true
+  },
+  {
+   "check": "group entry: no horizontal overflow on a narrow screen",
+   "ok": true
+  },
+  {
+   "check": "group entry: the corrected resubmission succeeds (group 30, copy for author 9, supported Unicode kept)",
+   "ok": true,
+   "detail": [
+    {
+     "id": 614,
+     "group_id": 30,
+     "title": "خطبة: ثم اتقوا وأحسنوا"
+    },
+    {
+     "id": 615,
+     "group_id": 0,
+     "title": "خطبة: ثم اتقوا وأحسنوا"
+    }
+   ]
+  },
+  {
+   "check": "series entry: «التالي» read archive.org",
+   "ok": true,
+   "detail": {
+    "done": true,
+    "size": "75372094",
+    "frames": 21,
+    "visible": true
+   }
+  },
+  {
+   "check": "series entry: the duplicate of author 8 named on its row, nothing written",
+   "ok": true,
+   "detail": "هذه الوصلة البديلة مضافة بالفعل لدى: الشيخ أحمد شاكر (المادة #201، الوصلة #900) | هذه الوصلة البديلة مضافة بالفعل لدى: الشيخ أحمد شاكر (المادة #201، الوصلة #900)"
+  },
+  {
+   "check": "series entry: values kept after the conflict",
+   "ok": true
+  },
+  {
+   "check": "series entry: the sheikh removed — a single-author submission",
+   "ok": true,
+   "detail": 0
+  },
+  {
+   "check": "series entry: single author with a mirror succeeds after the conflict (series 40, no family)",
+   "ok": true,
+   "detail": {
+    "s2": [
+     {
+      "id": 616,
+      "ser_id": 40,
+      "mirror": 1
+     }
+    ],
+    "leftAuthors": 0
+   }
+  },
+  {
+   "check": "author entry (audio): single author without mirrors",
+   "ok": true
+  },
+  {
+   "check": "family discovered from every member (edit page)",
+   "ok": true
+  },
+  {
+   "check": "mirror page: only the current member selected by default",
+   "ok": true,
+   "detail": [
+    502
+   ]
+  },
+  {
+   "check": "mirror page: «تحديد الكل» selects every eligible member",
+   "ok": true
+  },
+  {
+   "check": "mirror page: a subset (501, 503) selected",
+   "ok": true,
+   "detail": [
+    "501",
+    "503"
+   ]
+  },
+  {
+   "check": "mirror page: the subset (501, 503) received the mirror, 502 not",
+   "ok": true
+  },
+  {
+   "check": "a member's mirror deleted independently (501 keeps its own)",
+   "ok": true
+  },
+  {
+   "check": "family still discovered after the original primary was deleted",
+   "ok": true,
+   "detail": [
+    502,
+    503
+   ]
+  },
+  {
+   "check": "family panel: no horizontal overflow on a narrow screen",
+   "ok": true
+  },
+  {
+   "check": "delete page: ordinary and bulk deletion are separate; nothing preselected",
+   "ok": true
+  },
+  {
+   "check": "review page: the consequences are stated (what is and is not deleted)",
+   "ok": true
+  },
+  {
+   "check": "bulk deletion: the final message names exactly the deleted materials",
+   "ok": true,
+   "detail": "تم حذف مادتين: #603، #604. | يجب عليك ادخال اسمك\n                                        المستعار | يجب عليك ادخال\n                                        تعليقك | أرسل هذه المادة لصديق  m602 | يجب عل"
+  },
+  {
+   "check": "repair: one explicit click opens the progress page and starts automatically",
+   "ok": true
+  },
+  {
+   "check": "repair: the progress advances",
+   "ok": true,
+   "detail": [
+    "13",
+    "19",
+    "23",
+    "27",
+    "32",
+    "32"
+   ]
+  },
+  {
+   "check": "repair: a temporary network interruption is retried and explained",
+   "ok": true,
+   "detail": "تعذّر الاتصال — إعادة المحاولة (2 من 5)…"
+  },
+  {
+   "check": "repair: an uncertain step is never repeated automatically — the page stops and offers only the explicit recovery",
+   "ok": true,
+   "detail": {
+    "waited_s": 302
+   }
+  },
+  {
+   "check": "repair: the uncertain state is readable on a narrow screen",
+   "ok": true
+  },
+  {
+   "check": "repair: after the explicit recovery the run completes both phases",
+   "ok": true
+  },
+  {
+   "check": "repair: counters exact afterwards",
+   "ok": true
+  },
+  {
+   "check": "repair: cache-state loss is explained as expired and nothing restarts",
+   "ok": true
+  },
+  {
+   "check": "repair: after reload only an explicit new start is offered",
+   "ok": true
+  }
+ ],
+ "passed": 39,
+ "total": 39
+}
